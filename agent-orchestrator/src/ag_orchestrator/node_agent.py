@@ -27,6 +27,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
+from xml.sax.saxutils import escape as xml_escape
 
 from .ag_worker import AntigravityJobWorker, JobSpec, PlanDecision, WorkerRunSummary
 from .config import NodeConfig
@@ -40,6 +41,7 @@ from .telemetry import (
 )
 
 PENDING_PAIR_TOKEN_PATH = Path("/etc/ag/pending_pair_token")
+WINDOWS_PENDING_PAIR_TOKEN_PATH = Path(r"C:\ag-platform\pending_pair_token")
 SYSTEM_POWER_HOLD_LOCK = Path("/run/ag/power_hold.lock")
 JOB_DECISION_ROUTE_RE = re.compile(r"^/agent/v1/jobs/([A-Za-z0-9._-]+)/plan-decision$")
 
@@ -130,6 +132,7 @@ class NodeAgentState:
             "device_id": self.config.device_id,
             "name": self.config.device_name,
             "role": self.config.device_role,
+            "os_type": self.config.os_type,
             "tailscale_ip": self.config.tailscale_ip,
             "status": status_now,  # "IDLE" | "BUSY"
             "db_status": db_status,  # "ONLINE" | "BUSY" | "SHUTTING_DOWN"
@@ -146,12 +149,18 @@ class NodeAgentState:
             "timestamp": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
 
+    def _pending_pair_token_path(self) -> Path:
+        if self.config.os_type == "windows":
+            return WINDOWS_PENDING_PAIR_TOKEN_PATH
+        return PENDING_PAIR_TOKEN_PATH
+
     def bootstrap_pairing_if_needed(self, explicit_pair_token: str | None = None) -> bool:
         token = (explicit_pair_token or "").strip()
         from_pending_file = False
-        if not token and PENDING_PAIR_TOKEN_PATH.is_file():
+        pending_path = self._pending_pair_token_path()
+        if not token and pending_path.is_file():
             try:
-                token = PENDING_PAIR_TOKEN_PATH.read_text(encoding="utf-8").strip()
+                token = pending_path.read_text(encoding="utf-8").strip()
                 from_pending_file = True
             except OSError:
                 token = ""
@@ -164,7 +173,7 @@ class NodeAgentState:
 
         if from_pending_file:
             try:
-                PENDING_PAIR_TOKEN_PATH.unlink(missing_ok=True)
+                pending_path.unlink(missing_ok=True)
             except OSError:
                 pass
         return True
@@ -225,7 +234,7 @@ class NodeAgentState:
         return True, {"accepted": True, "job_id": spec.job_id, "status": "BUSY"}
 
     # --------------------------------------------------------------------------
-    # Operasi Wi-Fi melalui `nmcli` (Tanpa shell=True, mendukung sudoers minimal)
+    # Operasi Wi-Fi Lintas-OS: `nmcli` (Linux) / `netsh wlan` (Windows)
     # --------------------------------------------------------------------------
     def _build_nmcli_argv(self, nmcli_args: list[str]) -> list[str]:
         nmcli_bin = shutil.which("nmcli") or "/usr/bin/nmcli"
@@ -234,7 +243,123 @@ class NodeAgentState:
             return [sudo_bin, "-n", nmcli_bin, *nmcli_args]
         return [nmcli_bin, *nmcli_args]
 
+    def _scan_wifi_windows(self) -> list[dict[str, Any]]:
+        netsh_bin = shutil.which("netsh") or r"C:\Windows\System32\netsh.exe"
+        active_ssid = ""
+        iface_proc = self._runner(
+            [netsh_bin, "wlan", "show", "interfaces"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if iface_proc.returncode == 0:
+            for ln in (iface_proc.stdout or "").splitlines():
+                m_act = re.match(r"^\s*SSID\s*:\s*(.+)$", ln)
+                if m_act and not ln.strip().upper().startswith("BSSID"):
+                    active_ssid = m_act.group(1).strip()
+                    break
+
+        proc = self._runner(
+            [netsh_bin, "wlan", "show", "networks", "mode=bssid"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise WifiCommandError(
+                f"Scan Wi-Fi netsh gagal (kode={proc.returncode}): {(proc.stderr or proc.stdout).strip()}"
+            )
+
+        networks: list[dict[str, Any]] = []
+        current: dict[str, Any] | None = None
+        for raw_line in (proc.stdout or "").splitlines():
+            line = raw_line.strip()
+            m_ssid = re.match(r"^SSID\s+\d+\s*:\s*(.*)$", line)
+            if m_ssid:
+                if current and current["ssid"]:
+                    networks.append(current)
+                ssid_val = m_ssid.group(1).strip()
+                current = {
+                    "in_use": bool(active_ssid and ssid_val == active_ssid),
+                    "ssid": ssid_val,
+                    "signal": 0,
+                    "security": "",
+                }
+                continue
+            if current is None:
+                continue
+            m_auth = re.match(r"^Authentication\s*:\s*(.+)$", line)
+            if m_auth:
+                current["security"] = m_auth.group(1).strip()
+                continue
+            m_sig = re.match(r"^Signal\s*:\s*(\d+)%", line)
+            if m_sig and current["signal"] == 0:
+                current["signal"] = int(m_sig.group(1))
+        if current and current["ssid"]:
+            networks.append(current)
+        return networks
+
+    def _switch_wifi_windows(self, clean_ssid: str, password: str | None) -> dict[str, Any]:
+        netsh_bin = shutil.which("netsh") or r"C:\Windows\System32\netsh.exe"
+        if password:
+            clean_pw = _validate_wifi_param(password, "password")
+            self.config.runtime_dir.mkdir(parents=True, exist_ok=True)
+            profile_path = self.config.runtime_dir / "tmp_wlan_profile.xml"
+            safe_ssid = xml_escape(clean_ssid)
+            safe_pw = xml_escape(clean_pw)
+            profile_xml = (
+                '<?xml version="1.0"?>\n'
+                '<WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1">\n'
+                f"  <name>{safe_ssid}</name>\n"
+                "  <SSIDConfig><SSID>"
+                f"<name>{safe_ssid}</name>"
+                "</SSID></SSIDConfig>\n"
+                "  <connectionType>ESS</connectionType>\n"
+                "  <connectionMode>auto</connectionMode>\n"
+                "  <MSM><security>\n"
+                "    <authEncryption><authentication>WPA2PSK</authentication>"
+                "<encryption>AES</encryption><useOneX>false</useOneX></authEncryption>\n"
+                "    <sharedKey><keyType>passPhrase</keyType><protected>false</protected>"
+                f"<keyMaterial>{safe_pw}</keyMaterial></sharedKey>\n"
+                "  </security></MSM>\n"
+                "</WLANProfile>\n"
+            )
+            profile_path.write_text(profile_xml, encoding="utf-8")
+            try:
+                add_proc = self._runner(
+                    [netsh_bin, "wlan", "add", "profile", f"filename={profile_path}", "user=current"],
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                if add_proc.returncode != 0:
+                    raise WifiCommandError(
+                        f"Gagal mendaftarkan profil Wi-Fi netsh untuk '{clean_ssid}': "
+                        f"{(add_proc.stderr or add_proc.stdout).strip()}"
+                    )
+            finally:
+                try:
+                    profile_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+        proc = self._runner(
+            [netsh_bin, "wlan", "connect", f"name={clean_ssid}", f"ssid={clean_ssid}"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise WifiCommandError(
+                f"Gagal menyambungkan Wi-Fi Windows ke '{clean_ssid}' (kode={proc.returncode}): "
+                f"{(proc.stderr or proc.stdout).strip()}"
+            )
+        return {"connected": True, "ssid": clean_ssid}
+
     def scan_wifi_networks(self, rescan: bool = False) -> list[dict[str, Any]]:
+        if self.config.os_type == "windows":
+            return self._scan_wifi_windows()
+
         args = ["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list"]
         if rescan:
             args.extend(["--rescan", "yes"])
@@ -276,6 +401,9 @@ class NodeAgentState:
 
     def switch_wifi_network(self, ssid: str, password: str | None = None) -> dict[str, Any]:
         clean_ssid = _validate_wifi_param(ssid, "ssid")
+        if self.config.os_type == "windows":
+            return self._switch_wifi_windows(clean_ssid, password)
+
         args = ["device", "wifi", "connect", clean_ssid]
         if password:
             clean_pw = _validate_wifi_param(password, "password")
@@ -309,12 +437,16 @@ class NodeAgentState:
                 }
             self._shutting_down = True
 
-        systemctl_bin = shutil.which("systemctl") or "/usr/bin/systemctl"
-        if hasattr(os, "geteuid") and os.geteuid() != 0:
-            sudo_bin = shutil.which("sudo") or "/usr/bin/sudo"
-            argv = [sudo_bin, "-n", systemctl_bin, "poweroff"]
+        if self.config.os_type == "windows":
+            shutdown_bin = shutil.which("shutdown") or r"C:\Windows\System32\shutdown.exe"
+            argv = [shutdown_bin, "/s", "/t", "0"]
         else:
-            argv = [systemctl_bin, "poweroff"]
+            systemctl_bin = shutil.which("systemctl") or "/usr/bin/systemctl"
+            if hasattr(os, "geteuid") and os.geteuid() != 0:
+                sudo_bin = shutil.which("sudo") or "/usr/bin/sudo"
+                argv = [sudo_bin, "-n", systemctl_bin, "poweroff"]
+            else:
+                argv = [systemctl_bin, "poweroff"]
 
         proc = self._runner(argv, text=True, capture_output=True, check=False)
         if proc.returncode != 0:
@@ -523,7 +655,7 @@ def main(argv: list[str] | None = None) -> int:
     os.environ.setdefault("DISPLAY", cfg.x11_display)
     state = NodeAgentState(config=cfg)
 
-    if args.pair_token or PENDING_PAIR_TOKEN_PATH.is_file():
+    if args.pair_token or state._pending_pair_token_path().is_file():
         try:
             paired = state.bootstrap_pairing_if_needed(args.pair_token)
             if paired:

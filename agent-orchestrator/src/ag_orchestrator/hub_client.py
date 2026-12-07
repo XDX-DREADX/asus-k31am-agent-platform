@@ -72,6 +72,7 @@ class HubClient:
         payload = {
             "pairing_token": pairing_token.strip(),
             "name": self.config.device_name,
+            "os_type": self.config.os_type,
             "tailscale_ip": self.config.tailscale_ip,
             "is_laptop": self.config.is_laptop,
             "battery_pct": battery_pct if self.config.is_laptop else None,

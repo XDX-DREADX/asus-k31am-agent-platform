@@ -20,6 +20,7 @@ import type {
 } from './types';
 
 const THEME_STORAGE_KEY = 'ag_hc_theme_mode';
+const PREVIEW_DISMISSED_KEY = 'ag_hc_preview_dismissed';
 
 function applyDomTheme(mode: ThemeMode): void {
   const prefersDark =
@@ -34,7 +35,11 @@ export const App: React.FC = () => {
   const initialCreds = useMemo(() => getStoredCredentials(), []);
   const [hubUrl, setHubUrl] = useState<string>(initialCreds.hubUrl);
   const [bearerToken, setBearerToken] = useState<string>(initialCreds.bearerToken);
-  const [setupOpen, setSetupOpen] = useState<boolean>(!initialCreds.bearerToken);
+  const [setupOpen, setSetupOpen] = useState<boolean>(
+    () =>
+      !initialCreds.bearerToken &&
+      sessionStorage.getItem(PREVIEW_DISMISSED_KEY) !== '1'
+  );
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
@@ -122,9 +127,24 @@ export const App: React.FC = () => {
 
   const handleOnboardingConnected = (newUrl: string, newToken: string, devName: string) => {
     saveStoredCredentials(newUrl, newToken, devName);
+    sessionStorage.removeItem(PREVIEW_DISMISSED_KEY);
     setHubUrl(newUrl);
     setBearerToken(newToken);
     setSetupOpen(false);
+  };
+
+  const handleSetupLater = () => {
+    sessionStorage.setItem(PREVIEW_DISMISSED_KEY, '1');
+    setSetupOpen(false);
+  };
+
+  const handleDisconnectToPreview = () => {
+    clearStoredCredentials();
+    sessionStorage.setItem(PREVIEW_DISMISSED_KEY, '1');
+    setBearerToken('');
+    setDevices([]);
+    setJobs([]);
+    setSnapshot(null);
   };
 
   const selectedJob = useMemo(
@@ -187,8 +207,9 @@ export const App: React.FC = () => {
         <OnboardingModal
           initialHubUrl={hubUrl}
           onConnected={handleOnboardingConnected}
-          onClose={() => setSetupOpen(false)}
-          canClose={Boolean(bearerToken)}
+          onSetupLater={handleSetupLater}
+          onClose={handleSetupLater}
+          canClose={true}
         />
       )}
 
@@ -410,6 +431,28 @@ export const App: React.FC = () => {
 
       {/* Main Content Area + Desktop Bottom Telemetry Strip */}
       <div className="flex-1 min-w-0 flex flex-col justify-between">
+        {!bearerToken && (
+          <div
+            role="region"
+            aria-label="Preview Mode Notice"
+            className="bg-warning-container/80 border-b border-warning/40 px-4 lg:px-gutter-xl py-2 flex flex-wrap items-center justify-between gap-gutter-sm"
+          >
+            <div className="flex items-center gap-gutter-xs text-on-warning-container font-body text-body-sm">
+              <span className="material-symbols-outlined text-title-md">visibility</span>
+              <span>
+                <strong>Mode Preview:</strong> Anda sedang melihat dashboard tanpa autentikasi Hub.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveNav('devices')}
+              className="inline-flex items-center gap-1 px-gutter-md py-1 rounded bg-primary text-on-primary font-label text-label-sm hover:opacity-90"
+            >
+              <span className="material-symbols-outlined text-body-sm">link</span>
+              <span>Konfigurasi / Pairing Sekarang</span>
+            </button>
+          </div>
+        )}
         <main className="flex-1 p-4 lg:p-gutter-xl pb-24 lg:pb-gutter-xl max-w-7xl w-full mx-auto">
           {(activeNav === 'queue' || activeNav === 'plan') && (
             <AgentQueueView
@@ -434,12 +477,16 @@ export const App: React.FC = () => {
           {activeNav === 'devices' && (
             <DevicesView
               api={api}
+              hubUrl={hubUrl}
+              bearerToken={bearerToken}
               devices={devices}
               onRefresh={refreshAll}
               onJumpToWifi={(devId) => {
                 setWifiTargetDevice(devId);
                 setActiveNav('network');
               }}
+              onUpdateMainConnection={handleOnboardingConnected}
+              onDisconnectMain={handleDisconnectToPreview}
             />
           )}
 

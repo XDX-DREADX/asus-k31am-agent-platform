@@ -71,6 +71,7 @@ class IssuePairTokenRequest(BaseModel):
 class ClaimPairRequest(BaseModel):
     pairing_token: str = Field(..., min_length=6, max_length=128)
     name: str = Field(..., min_length=1, max_length=80)
+    os_type: str = Field(default="linux", pattern="^(linux|windows)$")
     tailscale_ip: str | None = Field(default=None, max_length=64)
     is_laptop: bool = False
     battery_pct: int | None = Field(default=None, ge=0, le=100)
@@ -80,6 +81,7 @@ class HeartbeatRequest(BaseModel):
     device_id: str | None = None
     status: str = "IDLE"  # IDLE | BUSY | ONLINE | MAINTENANCE | SHUTTING_DOWN
     db_status: str | None = None
+    os_type: str | None = Field(default=None, pattern="^(linux|windows)$")
     tailscale_ip: str | None = None
     is_laptop: bool = False
     battery_pct: int | None = Field(default=None, ge=0, le=100)
@@ -384,6 +386,7 @@ def create_app(
                 """
                 UPDATE devices
                    SET status = ?,
+                       os_type = COALESCE(?, os_type),
                        tailscale_ip = COALESCE(?, tailscale_ip),
                        is_laptop = ?,
                        battery_pct = ?,
@@ -393,6 +396,7 @@ def create_app(
                 """,
                 (
                     db_status,
+                    payload.os_type,
                     payload.tailscale_ip,
                     1 if payload.is_laptop else 0,
                     bat_pct,
@@ -462,14 +466,22 @@ def create_app(
 
         if req_body.intended_role == "LAPTOP_AGENT":
             linux_cmd = (
-                f"sudo ./server-provisioning/setup_server.sh --profile laptop-agent "
+                f"sudo ./server-provisioning/setup_server.sh --os linux --device laptop --roles agent "
                 f"--pair-token {raw_pair_token} --hub-url {hub_url}"
+            )
+            windows_cmd = (
+                f"powershell -ExecutionPolicy Bypass -File .\\server-provisioning\\windows\\setup_windows_agent.ps1 "
+                f"-DeviceType laptop -Roles agent -HubUrl {hub_url} -PairToken {raw_pair_token}"
             )
             daemon_cmd = f"ag-node-daemon --pair-token {raw_pair_token} --hub-url {hub_url}"
         elif req_body.intended_role == "HUB_AGENT":
             linux_cmd = (
-                f"sudo ./server-provisioning/setup_server.sh --profile hub-k31am "
+                f"sudo ./server-provisioning/setup_server.sh --os linux --device pc --roles agent,hub,vault "
                 f"--pair-token {raw_pair_token} --hub-url {hub_url}"
+            )
+            windows_cmd = (
+                f"powershell -ExecutionPolicy Bypass -File .\\server-provisioning\\windows\\setup_windows_agent.ps1 "
+                f"-DeviceType pc -Roles agent,hub,vault"
             )
             daemon_cmd = f"ag-node-daemon --pair-token {raw_pair_token} --hub-url {hub_url}"
         else:
@@ -478,6 +490,7 @@ def create_app(
                 f"-H 'Content-Type: application/json' "
                 f"-d '{{\"pairing_token\":\"{raw_pair_token}\",\"name\":\"{req_body.device_label}\"}}'"
             )
+            windows_cmd = linux_cmd
             daemon_cmd = linux_cmd
 
         return {
@@ -491,6 +504,7 @@ def create_app(
             "qr_payload_string": json.dumps(qr_payload),
             "setup_commands": {
                 "linux_provisioning": linux_cmd,
+                "windows_provisioning": windows_cmd,
                 "daemon_direct": daemon_cmd,
             },
         }
@@ -527,15 +541,16 @@ def create_app(
             conn.execute(
                 """
                 INSERT INTO devices (
-                    device_id, name, role, tailscale_ip, is_laptop, battery_pct,
+                    device_id, name, role, os_type, tailscale_ip, is_laptop, battery_pct,
                     status, last_heartbeat, auth_token_hash, capabilities_json
                 )
-                VALUES (?, ?, ?, ?, ?, ?, 'ONLINE', ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'ONLINE', ?, ?, ?)
                 """,
                 (
                     new_device_id,
                     req_body.name.strip(),
                     role,
+                    req_body.os_type,
                     req_body.tailscale_ip,
                     is_laptop_val,
                     bat_val,
@@ -563,6 +578,7 @@ def create_app(
             "device_id": new_device_id,
             "name": req_body.name.strip(),
             "role": role,
+            "os_type": req_body.os_type,
             "access_token": issued_access_token,
             "heartbeat_interval_seconds": 30,
         }

@@ -1,20 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import type { HubApiClient } from '../api';
+import { HubApiClient } from '../api';
 import type { DeviceItem, DeviceRole, PairingTokenResponse } from '../types';
+import { AgentSetupWizard } from './AgentSetupWizard';
 import { QrCodeSvg } from './QrCodeSvg';
 
 interface DevicesViewProps {
   api: HubApiClient;
+  hubUrl: string;
+  bearerToken: string;
   devices: DeviceItem[];
   onRefresh: () => Promise<void>;
   onJumpToWifi: (deviceId: string) => void;
+  onUpdateMainConnection: (hubUrl: string, bearerToken: string, deviceName: string) => void;
+  onDisconnectMain: () => void;
 }
 
 export const DevicesView: React.FC<DevicesViewProps> = ({
   api,
+  hubUrl,
+  bearerToken,
   devices,
   onRefresh,
   onJumpToWifi,
+  onUpdateMainConnection,
+  onDisconnectMain,
 }) => {
   const [addPanelOpen, setAddPanelOpen] = useState(true);
   const [pairRole, setPairRole] = useState<DeviceRole>('LAPTOP_AGENT');
@@ -24,6 +33,23 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
   const [busy, setBusy] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Panel permanen koneksi Main Device
+  const [mainHubInput, setMainHubInput] = useState(hubUrl);
+  const [mainDeviceLabel, setMainDeviceLabel] = useState('Main-Controller');
+  const [mainAuthTab, setMainAuthTab] = useState<'pair_token' | 'direct_bearer'>(
+    bearerToken ? 'direct_bearer' : 'pair_token'
+  );
+  const [mainPairInput, setMainPairInput] = useState('');
+  const [mainBearerInput, setMainBearerInput] = useState(bearerToken);
+  const [mainBusy, setMainBusy] = useState(false);
+  const [mainErr, setMainErr] = useState('');
+  const [mainSuccess, setMainSuccess] = useState('');
+
+  useEffect(() => {
+    setMainHubInput(hubUrl);
+    setMainBearerInput(bearerToken);
+  }, [hubUrl, bearerToken]);
 
   useEffect(() => {
     if (!issuedPair) return;
@@ -72,6 +98,54 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
       setTimeout(() => setCopiedKey(''), 1600);
     } catch {
       // ignore
+    }
+  };
+
+  const handleConnectMainPanel = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setMainErr('');
+    setMainSuccess('');
+    setMainBusy(true);
+    const cleanUrl = mainHubInput.trim().replace(/\/+$/, '');
+    try {
+      if (mainAuthTab === 'direct_bearer') {
+        const tok = mainBearerInput.trim();
+        if (!tok) throw new Error('Masukkan Bearer Token terlebih dahulu.');
+        const client = new HubApiClient(cleanUrl, tok);
+        await client.listDevices();
+        onUpdateMainConnection(cleanUrl, tok, mainDeviceLabel.trim() || 'Main-Controller');
+        setMainSuccess('Koneksi Main Device aktif dan tersimpan.');
+        return;
+      }
+
+      const rawPair = mainPairInput.trim();
+      if (!rawPair) {
+        throw new Error('Masukkan Pairing Token atau payload QR terlebih dahulu');
+      }
+      let finalTok = rawPair;
+      let targetUrl = cleanUrl;
+      if (finalTok.startsWith('{')) {
+        const parsed = JSON.parse(finalTok) as { hub_url?: string; pairing_token?: string };
+        if (parsed.hub_url) targetUrl = parsed.hub_url.replace(/\/+$/, '');
+        if (parsed.pairing_token) finalTok = parsed.pairing_token;
+      }
+      if (!finalTok) {
+        throw new Error('Masukkan Pairing Token atau payload QR terlebih dahulu');
+      }
+
+      const unauth = new HubApiClient(targetUrl, '');
+      const paired = await unauth.claimPairingToken({
+        pairing_token: finalTok,
+        name: mainDeviceLabel.trim() || 'Main-Controller',
+        is_laptop: false,
+      });
+      onUpdateMainConnection(targetUrl, paired.access_token, paired.name);
+      setMainPairInput('');
+      setMainSuccess(`Pairing berhasil sebagai ${paired.name}.`);
+    } catch (err) {
+      setMainErr(err instanceof Error ? err.message : 'Gagal menghubungkan ke Hub.');
+    } finally {
+      setMainBusy(false);
     }
   };
 
@@ -133,15 +207,20 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
             >
               <div className="flex flex-col gap-gutter-sm">
                 <div className="flex items-center justify-between gap-gutter-xs">
-                  <span
-                    className={`px-gutter-sm py-0.5 rounded-sm font-mono text-mono-sm ${
-                      dev.role === 'HUB_AGENT'
-                        ? 'bg-primary-container text-on-primary-container'
-                        : 'bg-surface-hover border border-border-subtle text-on-surface-subtle'
-                    }`}
-                  >
-                    {roleBadge}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span
+                      className={`px-gutter-sm py-0.5 rounded-sm font-mono text-mono-sm ${
+                        dev.role === 'HUB_AGENT'
+                          ? 'bg-primary-container text-on-primary-container'
+                          : 'bg-surface-hover border border-border-subtle text-on-surface-subtle'
+                      }`}
+                    >
+                      {roleBadge}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-sm bg-surface-subtle border border-border-subtle font-mono text-mono-sm text-on-surface-muted uppercase">
+                      {dev.os_type || 'linux'}
+                    </span>
+                  </div>
                   <span
                     className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full font-mono text-mono-sm ${
                       !isOnline
@@ -396,6 +475,150 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
           </div>
         </section>
       )}
+
+      {/* Panel Permanen A: Setup / Ubah Koneksi Main Device */}
+      <section
+        aria-labelledby="main-device-conn-title"
+        className="bg-surface-elevated border border-border-subtle rounded-lg p-gutter-xl flex flex-col gap-gutter-md"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-sm">
+          <div>
+            <h2 id="main-device-conn-title" className="font-headline text-headline-md text-on-surface">
+              Setup / Ubah Koneksi Main Device
+            </h2>
+            <p className="font-body text-body-sm text-on-surface-muted">
+              Kelola Hub URL, Pairing Token 15 menit, atau Bearer Token perangkat pengendali ini kapan saja.
+            </p>
+          </div>
+          {bearerToken && (
+            <button
+              type="button"
+              onClick={onDisconnectMain}
+              className="px-gutter-sm py-1 rounded bg-surface-hover border border-border-subtle font-label text-label-sm text-on-surface-muted hover:text-on-halt-container"
+            >
+              Keluar ke Mode Preview
+            </button>
+          )}
+        </div>
+
+        <form onSubmit={(e) => void handleConnectMainPanel(e)} className="flex flex-col gap-gutter-md">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-on-surface">Hub URL</span>
+              <input
+                type="url"
+                required
+                value={mainHubInput}
+                onChange={(e) => setMainHubInput(e.target.value)}
+                className="px-gutter-md py-gutter-xs rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
+              />
+            </label>
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-on-surface">Device Label</span>
+              <input
+                type="text"
+                required
+                value={mainDeviceLabel}
+                onChange={(e) => setMainDeviceLabel(e.target.value)}
+                className="px-gutter-md py-gutter-xs rounded bg-surface-terminal border border-border-subtle font-body text-body-sm text-on-surface"
+              />
+            </label>
+          </div>
+
+          <div className="inline-flex self-start rounded bg-surface border border-border-subtle p-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMainAuthTab('pair_token');
+                setMainErr('');
+              }}
+              className={`px-gutter-md py-gutter-xs rounded-sm font-label text-label-md ${
+                mainAuthTab === 'pair_token'
+                  ? 'bg-primary-container text-on-primary-container'
+                  : 'text-on-surface-muted hover:text-on-surface'
+              }`}
+            >
+              15-Min Pairing Token / Scan QR
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMainAuthTab('direct_bearer');
+                setMainErr('');
+              }}
+              className={`px-gutter-md py-gutter-xs rounded-sm font-label text-label-md ${
+                mainAuthTab === 'direct_bearer'
+                  ? 'bg-primary-container text-on-primary-container'
+                  : 'text-on-surface-muted hover:text-on-surface'
+              }`}
+            >
+              Existing Bearer Token
+            </button>
+          </div>
+
+          {mainAuthTab === 'pair_token' ? (
+            <input
+              type="text"
+              value={mainPairInput}
+              onChange={(e) => setMainPairInput(e.target.value)}
+              placeholder="HC-AG-XXXX-XXXXXX atau payload JSON QR"
+              className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
+            />
+          ) : (
+            <input
+              type="password"
+              value={mainBearerInput}
+              onChange={(e) => setMainBearerInput(e.target.value)}
+              placeholder="ag_dev_... atau AG_HUB_BOOTSTRAP_TOKEN"
+              className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
+            />
+          )}
+
+          {mainErr && (
+            <div className="p-gutter-sm rounded bg-halt-container border border-halt text-on-halt-container font-body text-body-sm">
+              {mainErr}
+            </div>
+          )}
+          {mainSuccess && (
+            <div className="p-gutter-sm rounded bg-healthy-container text-on-healthy-container font-body text-body-sm">
+              {mainSuccess}
+            </div>
+          )}
+
+          <div>
+            <button
+              type="submit"
+              disabled={mainBusy}
+              className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-title-md">link</span>
+              <span>{mainBusy ? 'Menghubungkan...' : 'Simpan & Hubungkan Main Device'}</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* Panel Permanen B: Interactive Agent Device Setup Wizard */}
+      <section
+        aria-labelledby="agent-wizard-title"
+        className="bg-surface-elevated border border-border-subtle rounded-lg p-gutter-xl flex flex-col gap-gutter-md"
+      >
+        <div className="border-b border-border-subtle pb-gutter-sm">
+          <h2 id="agent-wizard-title" className="font-headline text-headline-md text-on-surface">
+            Interactive Agent Device Setup Wizard
+          </h2>
+          <p className="font-body text-body-sm text-on-surface-muted">
+            Susun perintah provisioning otomatis untuk Linux (Debian/Ubuntu) maupun Windows 10/11 / Windows Server.
+          </p>
+        </div>
+
+        <AgentSetupWizard
+          defaultHubUrl={hubUrl}
+          api={api}
+          hasAuth={Boolean(bearerToken)}
+          onTokenGenerated={(p) => setIssuedPair(p)}
+        />
+      </section>
     </div>
   );
 };

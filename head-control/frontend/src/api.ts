@@ -103,9 +103,10 @@ export class HubApiClient {
   async claimPairingToken(params: {
     pairing_token: string;
     name: string;
+    os_type?: 'linux' | 'windows';
     tailscale_ip?: string;
     is_laptop?: boolean;
-  }): Promise<{ device_id: string; name: string; role: DeviceRole; access_token: string }> {
+  }): Promise<{ device_id: string; name: string; role: DeviceRole; os_type?: string; access_token: string }> {
     return this.request('/api/devices/pair', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

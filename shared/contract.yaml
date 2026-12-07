@@ -21,10 +21,10 @@ hardware_baseline:
     primary_storage: "SSD 500 GB"
     secondary_storage: "HDD Expansion (planned, dedicated mount under /srv/ag/personal)"
     role: "HUB_AGENT"
-  worker_nodes:
-    description: "Laptop-laptop bekas di rumah sebagai worker node murni tanpa Personal Vault"
-    os: "Debian 12 (Bookworm) XFCE"
-    role: "LAPTOP_AGENT"
+    worker_nodes:
+      description: "Laptop/PC bekas di rumah (Debian 12 XFCE atau Windows 10/11/Server) sebagai worker node murni tanpa Personal Vault"
+      os: "Debian 12 (Bookworm) XFCE | Windows 10/11 / Windows Server"
+      role: "LAPTOP_AGENT"
   control_clients:
     description: "Perangkat pengendali pengguna (bukan eksekutor Agent)"
     role: "MAIN_DEVICE"
@@ -58,11 +58,15 @@ node_paths:
       di-mount, atau direplikasi pada node LAPTOP_AGENT. Siap dipetakan ke
       partisi/mount HDD ekspansi di masa depan tanpa mengubah path kontrak.
 
-  ssd_state:
-    root: "/srv/ag/ssd-state"
-    chromium_ux_profile: "/srv/ag/ssd-state/chromium-ux-profile"
-    hub_sqlite_db: "/srv/ag/ssd-state/hub.db" # Khusus HUB_AGENT (SQLite WAL wajib di SSD)
-    allowed_roles:
+    ssd_state:
+      root: "/srv/ag/ssd-state"
+      chromium_ux_profile: "/srv/ag/ssd-state/chromium-ux-profile"
+      hub_sqlite_db: "/srv/ag/ssd-state/hub.db" # Khusus HUB_AGENT (SQLite WAL wajib di SSD)
+      windows_equivalent:
+        base_root: "C:\\ag-platform"
+        workspaces: "C:\\ag-platform\\workspaces\\{inbox,active,outbox,pkg-cache}"
+        ssd_state: "C:\\ag-platform\\ssd-state"
+      allowed_roles:
       - "HUB_AGENT"
       - "LAPTOP_AGENT"
     policy: >
@@ -306,12 +310,13 @@ device_management:
       - "HUB_AGENT"
       - "LAPTOP_AGENT"
       - "MAIN_DEVICE" # Opsional saat aplikasi klien sedang aktif terbuka
-    required_fields:
-      - "device_id"
-      - "status"       # ONLINE | BUSY | MAINTENANCE | SHUTTING_DOWN
-      - "tailscale_ip"
-      - "is_laptop"
-      - "battery_pct"  # Integer 0..100 wajib diisi jika is_laptop == true, null jika desktop/Hub
+      required_fields:
+        - "device_id"
+        - "status"       # ONLINE | BUSY | MAINTENANCE | SHUTTING_DOWN
+        - "os_type"      # linux | windows
+        - "tailscale_ip"
+        - "is_laptop"
+        - "battery_pct"  # Integer 0..100 wajib diisi jika is_laptop == true, null jika desktop/Hub
 
 # ------------------------------------------------------------------------------
 # 5. Spesifikasi REST API & Server-Sent Events (SSE)
@@ -362,8 +367,8 @@ api_spec:
           path: "/api/devices/pair"
           auth_required: false
           description: "Menukarkan pairing_token (TTL 15 menit) + metadata perangkat menjadi device_id & Bearer Token."
-          request_fields: ["pairing_token", "name", "tailscale_ip", "is_laptop", "battery_pct"]
-          response_fields: ["device_id", "role", "access_token", "heartbeat_interval_seconds"]
+          request_fields: ["pairing_token", "name", "os_type", "tailscale_ip", "is_laptop", "battery_pct"]
+          response_fields: ["device_id", "role", "os_type", "access_token", "heartbeat_interval_seconds"]
         - method: "POST"
           path: "/api/devices/pair/token"
           allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]

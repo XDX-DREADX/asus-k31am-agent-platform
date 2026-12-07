@@ -14,6 +14,11 @@ import os
 from pathlib import Path
 from typing import Any
 
+try:
+    import psutil  # type: ignore[import-untyped]
+except ImportError:  # pragma: no cover
+    psutil = None  # type: ignore[assignment]
+
 
 def read_cpu_metrics(proc_root: Path = Path("/proc")) -> dict[str, Any]:
     cores = os.cpu_count() or 1
@@ -38,6 +43,13 @@ def read_cpu_metrics(proc_root: Path = Path("/proc")) -> dict[str, Any]:
                 if total > 0:
                     usage_pct = round(((total - idle) / total) * 100.0, 1)
         except (OSError, ValueError, IndexError):
+            pass
+    elif psutil is not None:
+        try:
+            usage_pct = round(float(psutil.cpu_percent(interval=None)), 1)
+            if load_1m == 0.0:
+                load_1m = round((usage_pct / 100.0) * cores, 2)
+        except Exception:
             pass
 
     return {
@@ -73,6 +85,16 @@ def read_memory_and_zram_metrics(
                 elif k == "SwapFree":
                     swap_free_kb = val_kb
         except (OSError, ValueError, IndexError):
+            pass
+    elif psutil is not None:
+        try:
+            vm = psutil.virtual_memory()
+            sm = psutil.swap_memory()
+            mem_total_kb = int(vm.total // 1024)
+            mem_avail_kb = int(vm.available // 1024)
+            swap_total_kb = int(sm.total // 1024)
+            swap_free_kb = int(max(sm.total - sm.used, 0) // 1024)
+        except Exception:
             pass
 
     ram_used_kb = max(mem_total_kb - mem_avail_kb, 0)
@@ -145,6 +167,17 @@ def read_temperature_celsius(sys_root: Path = Path("/sys")) -> float | None:
             except (OSError, ValueError):
                 continue
 
+    if not readings and psutil is not None and hasattr(psutil, "sensors_temperatures"):
+        try:
+            temps_map = psutil.sensors_temperatures() or {}
+            for entries in temps_map.values():
+                for entry in entries:
+                    cur = getattr(entry, "current", None)
+                    if cur is not None and 0.0 < float(cur) < 130.0:
+                        readings.append(float(cur))
+        except Exception:
+            pass
+
     return round(max(readings), 1) if readings else None
 
 
@@ -157,6 +190,20 @@ def read_battery_status(
 
     ps_root = sys_root / "class" / "power_supply"
     if not ps_root.is_dir():
+        if psutil is not None and hasattr(psutil, "sensors_battery"):
+            try:
+                bat = psutil.sensors_battery()
+                if bat is not None:
+                    pct = max(0, min(100, int(round(float(bat.percent)))))
+                    plugged = bool(bat.power_plugged) if bat.power_plugged is not None else None
+                    return {
+                        "present": True,
+                        "percent": pct,
+                        "charging": plugged,
+                        "ac_online": plugged,
+                    }
+            except Exception:
+                pass
         return {"present": False, "percent": None, "charging": None, "ac_online": None}
 
     capacities: list[int] = []

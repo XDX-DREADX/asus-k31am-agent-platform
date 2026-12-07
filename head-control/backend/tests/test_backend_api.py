@@ -154,7 +154,8 @@ def test_device_pairing_qr_flow_job_lifecycle_plan_approval_and_outbox(tmp_path:
         json={"intended_role": "LAPTOP_AGENT", "device_label": "ThinkPad-T480"},
         headers=main_headers,
     ).json()
-    assert "--profile laptop-agent" in pt_laptop["setup_commands"]["linux_provisioning"]
+    assert "--os linux --device laptop --roles agent" in pt_laptop["setup_commands"]["linux_provisioning"]
+    assert "setup_windows_agent.ps1" in pt_laptop["setup_commands"]["windows_provisioning"]
 
     claim_laptop = client.post(
         "/api/devices/pair",

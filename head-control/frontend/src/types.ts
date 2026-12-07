@@ -8,6 +8,7 @@ export interface DeviceItem {
   device_id: string;
   name: string;
   role: DeviceRole;
+  os_type?: 'linux' | 'windows';
   tailscale_ip: string | null;
   is_laptop: boolean;
   battery_pct: number | null;
@@ -60,6 +61,7 @@ export interface PairingTokenResponse {
   qr_payload_string: string;
   setup_commands: {
     linux_provisioning: string;
+    windows_provisioning?: string;
     daemon_direct: string;
   };
 }

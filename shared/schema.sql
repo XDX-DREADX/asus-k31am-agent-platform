@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS devices (
     role               TEXT NOT NULL CHECK (
                            role IN ('HUB_AGENT', 'LAPTOP_AGENT', 'MAIN_DEVICE')
                        ),
+    os_type            TEXT NOT NULL DEFAULT 'linux' CHECK (
+                           os_type IN ('linux', 'windows')
+                       ),
     tailscale_ip       TEXT,
     is_laptop          INTEGER NOT NULL DEFAULT 0 CHECK (is_laptop IN (0, 1)),
     battery_pct        INTEGER CHECK (

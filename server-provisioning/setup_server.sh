@@ -20,6 +20,12 @@ SHARED_CONTRACT="${REPO_ROOT}/shared/contract.yaml"
 SHARED_SCHEMA="${REPO_ROOT}/shared/schema.sql"
 
 PROFILE=""
+OS_TYPE="linux"
+DEVICE_TYPE=""
+ROLES_CSV=""
+ROLE_AGENT=false
+ROLE_HUB=false
+ROLE_VAULT=false
 PAIR_TOKEN=""
 HUB_URL="${AG_HUB_BASE_URL:-}"
 
@@ -43,17 +49,19 @@ usage() {
     cat <<'EOF'
 Penggunaan:
   sudo ./setup_server.sh --profile <hub-k31am|laptop-agent> [--pair-token <TOKEN>] [--hub-url <URL>]
+  sudo ./setup_server.sh --os linux --device <pc|laptop> --roles <agent,hub,vault> [--pair-token <TOKEN>] [--hub-url <URL>]
 
-Profil:
-  hub-k31am     Menyiapkan ASUS K31AM-J sebagai HUB_AGENT + Personal Vault (/srv/ag/personal)
-                + Samba SMB3 LAN + FileBrowser via Tailscale + SQLite WAL Hub DB.
-  laptop-agent  Menyiapkan laptop bekas sebagai LAPTOP_AGENT murni tanpa Personal Vault
-                + HandleLidSwitch=ignore + batas cas baterai TLP 60%-80%.
+Profil Legacy (Kompatibilitas Mundur):
+  hub-k31am     Setara: --os linux --device pc --roles agent,hub,vault
+  laptop-agent  Setara: --os linux --device laptop --roles agent
 
-Opsi Tambahan:
-  --pair-token <TOKEN>  Opsional: token pairing (TTL 15 menit) untuk mendaftarkan node ke Hub.
-  --hub-url <URL>       Opsional: URL Hub API (mis. http://100.64.0.1:8765) untuk klaim pair-token.
-  -h, --help            Tampilkan bantuan ini.
+Flag Modular Baru:
+  --os <linux>              OS target (default: linux).
+  --device <pc|laptop>      Tipe perangkat (laptop mengaktifkan HandleLidSwitch=ignore & TLP 60%-80%).
+  --roles <csv>             Daftar peran dipisah koma: agent, hub, vault.
+  --pair-token <TOKEN>      Opsional: token pairing (TTL 15 menit) untuk mendaftarkan node ke Hub.
+  --hub-url <URL>           Opsional: URL Hub API (mis. http://100.64.0.1:8765) untuk klaim pair-token.
+  -h, --help                Tampilkan bantuan ini.
 EOF
 }
 
@@ -65,6 +73,21 @@ while [[ $# -gt 0 ]]; do
         --profile)
             [[ $# -ge 2 ]] || { err "--profile membutuhkan nilai (hub-k31am atau laptop-agent)."; exit 1; }
             PROFILE="$2"
+            shift 2
+            ;;
+        --os)
+            [[ $# -ge 2 ]] || { err "--os membutuhkan nilai (linux)."; exit 1; }
+            OS_TYPE="$2"
+            shift 2
+            ;;
+        --device)
+            [[ $# -ge 2 ]] || { err "--device membutuhkan nilai (pc atau laptop)."; exit 1; }
+            DEVICE_TYPE="$2"
+            shift 2
+            ;;
+        --roles)
+            [[ $# -ge 2 ]] || { err "--roles membutuhkan nilai CSV (mis. agent,hub,vault)."; exit 1; }
+            ROLES_CSV="$2"
             shift 2
             ;;
         --pair-token)
@@ -89,15 +112,56 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-if [[ -z "${PROFILE}" ]]; then
-    err "Argumen --profile wajib diisi (pilih: hub-k31am atau laptop-agent)."
+if [[ "${OS_TYPE}" != "linux" ]]; then
+    err "setup_server.sh hanya berjalan di Linux Debian 12. Untuk Windows gunakan server-provisioning/windows/setup_windows_agent.ps1."
+    exit 1
+fi
+
+if [[ -n "${PROFILE}" ]]; then
+    if [[ "${PROFILE}" == "hub-k31am" ]]; then
+        DEVICE_TYPE="${DEVICE_TYPE:-pc}"
+        ROLES_CSV="${ROLES_CSV:-agent,hub,vault}"
+    elif [[ "${PROFILE}" == "laptop-agent" ]]; then
+        DEVICE_TYPE="${DEVICE_TYPE:-laptop}"
+        ROLES_CSV="${ROLES_CSV:-agent}"
+    else
+        err "Profil tidak valid: '${PROFILE}'. Hanya mendukung 'hub-k31am' atau 'laptop-agent'."
+        exit 1
+    fi
+fi
+
+if [[ -z "${DEVICE_TYPE}" || -z "${ROLES_CSV}" ]]; then
+    err "Wajib menentukan --profile <hub-k31am|laptop-agent> ATAU kombinasi --device <pc|laptop> --roles <csv>."
     usage
     exit 1
 fi
 
-if [[ "${PROFILE}" != "hub-k31am" && "${PROFILE}" != "laptop-agent" ]]; then
-    err "Profil tidak valid: '${PROFILE}'. Hanya mendukung 'hub-k31am' atau 'laptop-agent'."
+if [[ "${DEVICE_TYPE}" != "pc" && "${DEVICE_TYPE}" != "laptop" ]]; then
+    err "--device tidak valid: '${DEVICE_TYPE}'. Pilih 'pc' atau 'laptop'."
     exit 1
+fi
+
+IFS=',' read -r -a _roles_arr <<< "${ROLES_CSV}"
+for _r in "${_roles_arr[@]}"; do
+    _r_clean="$(printf '%s' "${_r}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+    case "${_r_clean}" in
+        agent) ROLE_AGENT=true ;;
+        hub)   ROLE_HUB=true ;;
+        vault) ROLE_VAULT=true ;;
+        "") ;;
+        *)
+            err "Role tidak dikenal di --roles: '${_r}'. Role yang didukung: agent, hub, vault."
+            exit 1
+            ;;
+    esac
+done
+
+if [[ -z "${PROFILE}" ]]; then
+    if [[ "${ROLE_HUB}" == "true" ]]; then
+        PROFILE="hub-k31am"
+    else
+        PROFILE="laptop-agent"
+    fi
 fi
 
 if [[ "${EUID}" -ne 0 ]]; then
@@ -407,8 +471,10 @@ configure_ufw_firewall() {
     local lan_cidr
     for lan_cidr in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
         ufw allow from "${lan_cidr}" to any port 22 proto tcp comment 'AG LAN SSH'
-        ufw allow from "${lan_cidr}" to any port 8765 proto tcp comment 'AG LAN Control Plane API'
-        if [[ "${PROFILE}" == "hub-k31am" ]]; then
+        if [[ "${ROLE_HUB}" == "true" ]]; then
+            ufw allow from "${lan_cidr}" to any port 8765 proto tcp comment 'AG LAN Control Plane API'
+        fi
+        if [[ "${ROLE_VAULT}" == "true" ]]; then
             ufw allow from "${lan_cidr}" to any port 445 proto tcp comment 'AG LAN Samba SMB3 Vault'
         fi
     done
@@ -669,6 +735,9 @@ finalize_env_and_optional_pairing() {
 
     grep -Eq "^AG_DEVICE_ID=" "${AG_ENV_FILE}" 2>/dev/null || upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_ID" "${PROFILE}-${host_slug}"
     grep -Eq "^AG_DEVICE_NAME=" "${AG_ENV_FILE}" 2>/dev/null || upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_NAME" "\"${host_slug} (${PROFILE})\""
+    upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_OS" "linux"
+    upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_TYPE" "${DEVICE_TYPE}"
+    upsert_env_kv "${AG_ENV_FILE}" "AG_ENABLED_ROLES" "${ROLES_CSV}"
     upsert_env_kv "${AG_ENV_FILE}" "AG_HUB_PORT" "8765"
     upsert_env_kv "${AG_ENV_FILE}" "AG_WORKSPACES_INBOX" "/srv/ag/workspaces/inbox"
     upsert_env_kv "${AG_ENV_FILE}" "AG_WORKSPACES_ACTIVE" "/srv/ag/workspaces/active"
@@ -698,7 +767,7 @@ finalize_env_and_optional_pairing() {
 
         local is_laptop_json="false"
         local bat_json="null"
-        if [[ "${PROFILE}" == "laptop-agent" ]]; then
+        if [[ "${DEVICE_TYPE}" == "laptop" ]]; then
             is_laptop_json="true"
             if [[ -r /sys/class/power_supply/BAT0/capacity ]]; then
                 bat_json="$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null || echo 'null')"
@@ -712,10 +781,11 @@ finalize_env_and_optional_pairing() {
             payload="$(jq -nc \
                 --arg token "${PAIR_TOKEN}" \
                 --arg name "${host_slug}" \
+                --arg os_type "linux" \
                 --arg ts_ip "${ts_ip}" \
                 --argjson is_laptop "${is_laptop_json}" \
                 --argjson battery_pct "${bat_json}" \
-                '{pairing_token: $token, name: $name, tailscale_ip: $ts_ip, is_laptop: $is_laptop, battery_pct: $battery_pct}')"
+                '{pairing_token: $token, name: $name, os_type: $os_type, tailscale_ip: $ts_ip, is_laptop: $is_laptop, battery_pct: $battery_pct}')"
 
             if resp="$(curl -fsS --max-time 10 -X POST \
                 -H 'Content-Type: application/json' \
@@ -754,12 +824,39 @@ configure_lightdm_x11_autologin
 configure_ufw_firewall
 configure_security_network_and_shutdown_gate
 
-if [[ "${PROFILE}" == "hub-k31am" ]]; then
+if [[ "${ROLE_VAULT}" == "true" ]]; then
     provision_profile_hub_k31am
 else
+    # Pastikan Personal Vault tidak dibuat bila role vault tidak dipilih
+    if [[ -d /srv/ag/personal ]] && ! mountpoint -q /srv/ag/personal; then
+        rmdir /srv/ag/personal 2>/dev/null || warn "/srv/ag/personal ditemukan namun role vault tidak aktif."
+    fi
+    if [[ "${ROLE_HUB}" == "true" ]]; then
+        local_hub_db="/srv/ag/ssd-state/hub.db"
+        runuser -u "${AGENT_USER}" -- sqlite3 "${local_hub_db}" < "${AG_ETC_DIR}/schema.sql"
+        chmod 0640 "${local_hub_db}"
+        upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_ROLE" "HUB_AGENT"
+        upsert_env_kv "${AG_ENV_FILE}" "AG_ENABLE_PERSONAL_VAULT" "false"
+        upsert_env_kv "${AG_ENV_FILE}" "AG_SQLITE_DB_PATH" "${local_hub_db}"
+    fi
+fi
+
+if [[ "${DEVICE_TYPE}" == "laptop" ]]; then
     provision_profile_laptop_agent
+    # Pertahankan HUB_AGENT bila role hub ikut diaktifkan pada laptop
+    if [[ "${ROLE_HUB}" == "true" ]]; then
+        upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_ROLE" "HUB_AGENT"
+    fi
+else
+    if [[ "${ROLE_HUB}" != "true" ]]; then
+        upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_ROLE" "LAPTOP_AGENT"
+    fi
+    upsert_env_kv "${AG_ENV_FILE}" "AG_IS_LAPTOP" "false"
+    if [[ "${ROLE_VAULT}" != "true" ]]; then
+        upsert_env_kv "${AG_ENV_FILE}" "AG_ENABLE_PERSONAL_VAULT" "false"
+    fi
 fi
 
 finalize_env_and_optional_pairing
 
-log "Provisioning profil '${PROFILE}' selesai dengan sukses dan idempotent!"
+log "Provisioning selesai (os=${OS_TYPE}, device=${DEVICE_TYPE}, roles=${ROLES_CSV})!"

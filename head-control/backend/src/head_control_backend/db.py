@@ -44,6 +44,16 @@ class HubDatabase:
         with self.connect() as conn:
             conn.executescript(schema_sql)
 
+            # Migrasi idempotent kolom tambahan pada database hub.db yang sudah ada
+            existing_cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(devices)").fetchall()
+            }
+            if "os_type" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE devices ADD COLUMN os_type TEXT NOT NULL DEFAULT 'linux'"
+                )
+
             # Seed system_flags tambahan untuk UI Head Control
             extra_flags = [
                 ("ux_auto_enabled", "true", "boolean", "Default Enable Full-Auto UX Designing"),
@@ -143,7 +153,7 @@ class HubDatabase:
         token_hash = sha256_hex(raw_bearer_token)
         with self.connect() as conn:
             row = conn.execute(
-                "SELECT device_id, name, role, status, tailscale_ip, is_laptop FROM devices WHERE auth_token_hash = ?",
+                "SELECT device_id, name, role, os_type, status, tailscale_ip, is_laptop FROM devices WHERE auth_token_hash = ?",
                 (token_hash,),
             ).fetchone()
             return dict(row) if row else None

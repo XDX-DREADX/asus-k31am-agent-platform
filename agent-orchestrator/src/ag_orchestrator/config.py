@@ -11,7 +11,7 @@ import socket
 from dataclasses import dataclass, field
 from pathlib import Path
 
-DEFAULT_ENV_FILE = Path("/etc/ag/ag.env")
+DEFAULT_ENV_FILE = Path(r"C:\ag-platform\ag.env") if os.name == "nt" else Path("/etc/ag/ag.env")
 
 # State Machine Job sesuai shared/contract.yaml
 ALLOWED_JOB_TRANSITIONS: dict[str, frozenset[str]] = {
@@ -58,6 +58,7 @@ class NodeConfig:
     device_id: str = field(default_factory=lambda: socket.gethostname())
     device_name: str = field(default_factory=lambda: socket.gethostname())
     device_role: str = "HUB_AGENT"  # HUB_AGENT | LAPTOP_AGENT
+    os_type: str = "linux"  # linux | windows
     is_laptop: bool = False
     tailscale_ip: str = "127.0.0.1"
 
@@ -131,12 +132,19 @@ class NodeConfig:
             return raw.strip().lower() in ("1", "true", "yes", "on")
 
         role = merged.get("AG_DEVICE_ROLE", "HUB_AGENT")
+        default_os = "windows" if os.name == "nt" else "linux"
+        os_type = merged.get("AG_DEVICE_OS", default_os).strip().lower()
+        if os_type not in ("linux", "windows"):
+            os_type = default_os
         is_laptop_default = role == "LAPTOP_AGENT"
+
+        base_default = r"C:\ag-platform" if os_type == "windows" else "/srv/ag"
 
         cfg = cls(
             device_id=merged.get("AG_DEVICE_ID", socket.gethostname()),
             device_name=merged.get("AG_DEVICE_NAME", socket.gethostname()),
             device_role=role,
+            os_type=os_type,
             is_laptop=_bool("AG_IS_LAPTOP", is_laptop_default),
             tailscale_ip=merged.get("AG_TAILSCALE_IP", "127.0.0.1"),
             hub_base_url=merged.get("AG_HUB_BASE_URL", "http://127.0.0.1:8765").rstrip("/"),
@@ -145,17 +153,17 @@ class NodeConfig:
             listen_host=merged.get("AG_AGENT_LISTEN_HOST", "0.0.0.0"),
             listen_port=int(merged.get("AG_AGENT_LISTEN_PORT", "8766")),
             x11_display=merged.get("DISPLAY", ":0") or ":0",
-            workspaces_inbox=Path(merged.get("AG_WORKSPACES_INBOX", "/srv/ag/workspaces/inbox")),
-            workspaces_active=Path(merged.get("AG_WORKSPACES_ACTIVE", "/srv/ag/workspaces/active")),
-            workspaces_outbox=Path(merged.get("AG_WORKSPACES_OUTBOX", "/srv/ag/workspaces/outbox")),
+            workspaces_inbox=Path(merged.get("AG_WORKSPACES_INBOX", f"{base_default}/workspaces/inbox")),
+            workspaces_active=Path(merged.get("AG_WORKSPACES_ACTIVE", f"{base_default}/workspaces/active")),
+            workspaces_outbox=Path(merged.get("AG_WORKSPACES_OUTBOX", f"{base_default}/workspaces/outbox")),
             workspaces_pkg_cache=Path(
-                merged.get("AG_WORKSPACES_PKG_CACHE", "/srv/ag/workspaces/pkg-cache")
+                merged.get("AG_WORKSPACES_PKG_CACHE", f"{base_default}/workspaces/pkg-cache")
             ),
-            ssd_state_root=Path(merged.get("AG_SSD_STATE_ROOT", "/srv/ag/ssd-state")),
+            ssd_state_root=Path(merged.get("AG_SSD_STATE_ROOT", f"{base_default}/ssd-state")),
             chromium_ux_profile=Path(
-                merged.get("AG_CHROMIUM_UX_PROFILE_PATH", "/srv/ag/ssd-state/chromium-ux-profile")
+                merged.get("AG_CHROMIUM_UX_PROFILE_PATH", f"{base_default}/ssd-state/chromium-ux-profile")
             ),
-            sqlite_db_path=Path(merged.get("AG_SQLITE_DB_PATH", "/srv/ag/ssd-state/hub.db")),
+            sqlite_db_path=Path(merged.get("AG_SQLITE_DB_PATH", f"{base_default}/ssd-state/hub.db")),
             gemini_home=Path(
                 merged.get("AG_GEMINI_HOME", str((Path.home() / ".gemini").resolve()))
             ),

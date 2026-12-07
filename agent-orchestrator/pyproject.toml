@@ -12,7 +12,9 @@ license = { text = "Proprietary" }
 authors = [
   { name = "Antigravity Platform" }
 ]
-dependencies = []
+dependencies = [
+  "psutil>=5.9.0",
+]
 
 [project.optional-dependencies]
 ux = [
