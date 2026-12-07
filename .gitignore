@@ -1,0 +1,97 @@
+# ==============================================================================
+# .gitignore — asus-k31am-agent-platform
+# ==============================================================================
+
+# 1. Environment Variables & Konfigurasi Lokal
+.env
+.env.local
+.env.*
+!.env.example
+
+# 2. Kunci Privat, Sertifikat, Token, & Kredensial Sensitif
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+*.der
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.secret
+*.token
+.tailscale*
+*credentials*.json
+*service-account*.json
+secrets/
+private/
+
+# 3. Database Lokal (SQLite + WAL / SHM / Journal)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite*
+
+# 4. State Runtime, Workspace Lokal, & Profil Browser UX
+local-state/
+ssd-state/
+chromium-ux-profile/
+workspaces/
+inbox/
+active/
+outbox/
+pkg-cache/
+
+# 5. Python (head-control/backend, agent-orchestrator, scaffolder-cli)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# 6. Node.js & Web Frontend (head-control/frontend, win11-client UI)
+node_modules/
+.pnpm-store/
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+.vite/
+
+# 7. Rust, Flutter/Dart, Tauri Desktop (Windows 11) & Tauri Android APK
+target/
+.dart_tool/
+gen/android/app/build/
+*.apk
+*.aab
+*.msi
+*.exe
+
+# 8. Log, Arsip Sementara, Checksum, & File Sistem Operasi / IDE
+*.log
+logs/
+*.tar.zst
+*.tar.gz
+*.zip
+*.sha256
+*.par2
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Pastikan penanda struktur folder tetap terlacak
+!.gitkeep

@@ -1,0 +1,18 @@
+[package]
+name = "head-control-client"
+version = "1.0.0"
+description = "Head Control — ASUS K31AM-J & AG Fleet Controller (Windows Desktop & Android APK)"
+authors = ["Antigravity Platform"]
+edition = "2021"
+
+[lib]
+name = "head_control_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0", features = [] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

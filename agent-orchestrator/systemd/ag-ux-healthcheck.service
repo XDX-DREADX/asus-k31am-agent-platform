@@ -1,0 +1,21 @@
+[Unit]
+Description=Antigravity Daily UX Session Healthcheck (Google Stitch & UX Pilot)
+After=network-online.target lightdm.service tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ag-agent
+Group=ag-agent
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/ag-agent/.Xauthority
+EnvironmentFile=-/etc/ag/ag.env
+ExecStart=/opt/ag/orchestrator/.venv/bin/ag-ux-healthcheck
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/srv/ag/ssd-state
+TimeoutStartSec=120
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ag-ux-healthcheck

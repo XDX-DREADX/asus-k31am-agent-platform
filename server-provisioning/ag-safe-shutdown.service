@@ -1,0 +1,19 @@
+[Unit]
+Description=Antigravity Safe-Idle Shutdown Gate & Laptop Emergency Battery Guard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ag-agent
+Group=ag-agent
+EnvironmentFile=-/etc/ag/ag.env
+ExecStart=/opt/ag/bin/safe_shutdown_gate.sh
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/srv/ag/ssd-state /srv/ag/workspaces/active /srv/ag/workspaces/outbox
+TimeoutStartSec=120
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ag-safe-shutdown

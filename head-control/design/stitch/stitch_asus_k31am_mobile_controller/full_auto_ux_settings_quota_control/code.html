@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Full-Auto UX Settings &amp; Quota Control — Head Control — ASUS K31AM-J</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'royal-blue': '#2563EB',
+        'off-white': '#F8FAFC',
+        'card-white': '#FFFFFF',
+        'border-slate': '#E2E8F0',
+        'muted-slate': '#64748B',
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DBEAFE',
+        'on-primary-container': '#1E3A8A',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#FFFFFF',
+        'surface-container-high': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-variant': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#92400E',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FEE2E2',
+        'on-danger-container': '#991B1B',
+        'error': '#EF4444',
+        'on-error': '#410004',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '16px',
+        'section': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+        'metric': ['"Space Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'metric-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Geist:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Top Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Online" class="inline-block w-2.5 h-2.5 rounded-full bg-success"></span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">K31AM-J · Online</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Theme Switcher (Auto / Light / Dark) -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Theme: Light (Auto / Light / Dark)" title="Theme: Light (Auto / Light / Dark)" onclick="cycleTheme(this)" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container border border-outline text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">light_mode</span>
+        </button>
+
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container border border-outline text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">notifications</span>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 py-4 pb-24 flex flex-col gap-3">
+
+      <!-- Page Title -->
+      <div class="flex items-center justify-between gap-2">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Full-Auto UX &amp; Quota</h1>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container border border-outline shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Armed</span>
+        </span>
+      </div>
+
+      <!-- 1. UX Engine Priority & Automation Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface-container border border-outline rounded-md p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Full-Auto UX</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Run UX stage without manual prompt</span>
+          </div>
+          <button type="button" role="switch" aria-checked="true" aria-label="Full-Auto UX" onclick="toggleSettingSwitch(this)" class="relative shrink-0 inline-flex items-center w-11 h-6 rounded-full bg-primary p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="block w-4 h-4 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change translate-x-5"></span>
+          </button>
+        </div>
+
+        <div class="border-t border-outline pt-3 flex items-center justify-between gap-3">
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Auto-Approve Plans</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Bypass Plan gate when diff &lt; 10 files</span>
+          </div>
+          <button type="button" role="switch" aria-checked="false" aria-label="Auto-Approve Plans" onclick="toggleSettingSwitch(this)" class="relative shrink-0 inline-flex items-center w-11 h-6 rounded-full bg-surface-container-high border border-outline-variant p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="block w-4 h-4 rounded-full bg-on-surface-variant transition-transform duration-state-change ease-state-change translate-x-0"></span>
+          </button>
+        </div>
+
+        <!-- Primary UX Engine Selector -->
+        <div class="border-t border-outline pt-3 flex flex-col gap-1.5">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Primary UX Engine</span>
+          <div role="tablist" aria-label="Primary UX Engine" class="grid grid-cols-2 gap-1 p-1 rounded bg-surface-container-high border border-outline">
+            <button type="button" role="tab" aria-selected="true" onclick="selectEngine(this)" class="px-3 py-1.5 rounded-sm bg-surface-container text-on-surface border border-outline">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Google Stitch</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" onclick="selectEngine(this)" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">UX Pilot</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. Account Quota & Rotation Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface-container border border-outline rounded-md p-4 flex flex-col gap-3">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Account Quota &amp; Rotation</h2>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">2 accounts</span>
+        </header>
+
+        <!-- Primary Account -->
+        <div class="p-3 rounded bg-surface-container-high border border-outline flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface truncate">dev-primary@k31am</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-primary-container tabular-nums shrink-0">74%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+            <div class="h-full w-3/4 rounded-full bg-primary"></div>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">1,480 / 2,000 req · Active</span>
+        </div>
+
+        <!-- Backup Account -->
+        <div class="p-3 rounded bg-surface-container-high border border-outline flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface truncate">dev-backup@k31am</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-success-container tabular-nums shrink-0">12%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+            <div class="h-full w-1/6 rounded-full bg-success"></div>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">240 / 2,000 req · Standby</span>
+        </div>
+
+        <div class="pt-1 flex items-center justify-between gap-3">
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Auto-Rotate at 90%</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Switch to standby before rate limit</span>
+          </div>
+          <button type="button" role="switch" aria-checked="true" aria-label="Auto-Rotate at 90%" onclick="toggleSettingSwitch(this)" class="relative shrink-0 inline-flex items-center w-11 h-6 rounded-full bg-primary p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="block w-4 h-4 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change translate-x-5"></span>
+          </button>
+        </div>
+      </article>
+
+      <!-- 3. Hard Safety Caps Card -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border border-outline rounded-md p-4 flex flex-col gap-3">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Hard Safety Caps</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Enforced</span>
+        </header>
+
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-outline">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Max Daily UX Runs</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">40 runs / day</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-outline">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Per-Job Token Cap</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">120k tokens</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 py-1.5">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Cooldown on HTTP 429</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">15 min</span>
+          </div>
+        </div>
+
+        <footer>
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded bg-primary text-on-primary hover:opacity-90 active:scale-[0.99] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Save Quota Policy</span>
+          </button>
+        </footer>
+      </article>
+
+    </main>
+
+    <!-- 4-Tab Bottom Navigation Bar -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-20 max-w-md mx-auto bg-surface-container border-t border-outline">
+      <div role="tablist" class="grid grid-cols-4 px-2 py-2">
+        <button role="tab" aria-selected="true" type="button" class="flex flex-col items-center justify-center gap-1 py-1 text-primary">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">terminal</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Jobs</span>
+        </button>
+        <button role="tab" aria-selected="false" type="button" class="flex flex-col items-center justify-center gap-1 py-1 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">fact_check</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Plan</span>
+        </button>
+        <button role="tab" aria-selected="false" type="button" class="flex flex-col items-center justify-center gap-1 py-1 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">memory</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">System</span>
+        </button>
+        <button role="tab" aria-selected="false" type="button" class="flex flex-col items-center justify-center gap-1 py-1 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">power_settings_new</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Power &amp; Net</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    var themeModes = [
+      { key: 'Light', icon: 'light_mode' },
+      { key: 'Dark', icon: 'dark_mode' },
+      { key: 'Auto', icon: 'contrast' }
+    ];
+    var themeIndex = 0;
+
+    function cycleTheme(btn) {
+      themeIndex = (themeIndex + 1) % themeModes.length;
+      var mode = themeModes[themeIndex];
+      btn.querySelector('span').textContent = mode.icon;
+      btn.setAttribute('aria-label', 'Theme: ' + mode.key + ' (Auto / Light / Dark)');
+      btn.setAttribute('title', 'Theme: ' + mode.key + ' (Auto / Light / Dark)');
+    }
+
+    function toggleSettingSwitch(btn) {
+      var isOn = btn.getAttribute('aria-checked') === 'true';
+      var next = !isOn;
+      btn.setAttribute('aria-checked', String(next));
+      var knob = btn.querySelector('span');
+      if (next) {
+        btn.className = 'relative shrink-0 inline-flex items-center w-11 h-6 rounded-full bg-primary p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+        knob.className = 'block w-4 h-4 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change translate-x-5';
+      } else {
+        btn.className = 'relative shrink-0 inline-flex items-center w-11 h-6 rounded-full bg-surface-container-high border border-outline-variant p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+        knob.className = 'block w-4 h-4 rounded-full bg-on-surface-variant transition-transform duration-state-change ease-state-change translate-x-0';
+      }
+    }
+
+    function selectEngine(btn) {
+      var tabs = btn.parentElement.querySelectorAll('[role="tab"]');
+      tabs.forEach(function (t) {
+        t.setAttribute('aria-selected', 'false');
+        t.className = 'px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface';
+      });
+      btn.setAttribute('aria-selected', 'true');
+      btn.className = 'px-3 py-1.5 rounded-sm bg-surface-container text-on-surface border border-outline';
+    }
+  </script>
+
+
+</body></html>

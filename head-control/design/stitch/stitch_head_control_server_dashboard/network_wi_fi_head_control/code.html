@@ -1,0 +1,382 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Network &amp; Wi-Fi — Head Control — ASUS K31AM-J</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#0F172A',
+        'surface-subtle': '#F8FAFC',
+        'on-surface-subtle': '#334155',
+        'surface-hover': '#F1F5F9',
+        'on-surface-hover': '#0F172A',
+        'surface-terminal': '#F8FAFC',
+        'on-surface-terminal': '#0F172A',
+        'on-surface-muted': '#64748B',
+        'border-subtle': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DBEAFE',
+        'on-primary-container': '#1E40AF',
+        'healthy': '#10B981',
+        'on-healthy': '#022C22',
+        'healthy-container': '#D1FAE5',
+        'on-healthy-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#92400E',
+        'halt': '#EF4444',
+        'on-halt': '#3C0909',
+        'halt-container': '#FEE2E2',
+        'on-halt-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Fixed Left Sidebar (240px = w-60) -->
+    <aside class="w-full lg:w-60 lg:min-h-[1024px] shrink-0 bg-surface-subtle border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col justify-between p-gutter-md gap-gutter-xl" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-8 h-8 rounded bg-primary-container border border-border-strong flex items-center justify-center text-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">terminal</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Head Control</span>
+                <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">v2.4.1-ops</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Theme: Light (Auto / Light / Dark)" title="Theme: Auto / Light / Dark" class="inline-flex items-center justify-center w-7 h-7 rounded bg-surface-elevated border border-border-subtle text-on-surface-subtle transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">light_mode</span>
+            </button>
+          </div>
+
+          <div data-component-id="badge-server-online" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-healthy-container border border-border-subtle text-on-healthy-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-healthy shrink-0" aria-hidden="true"></span>
+            <span class="font-label text-label-sm tracking-tight tabular-nums" data-design-text-token="label-sm">ASUS K31AM-J · Hub Online</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <a href="../agent-queue/AgentQueue.html" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dns</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Agent Queue</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">1</span>
+            </span>
+          </a>
+
+          <a href="../devices/Devices.html" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">devices</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Devices</span>
+            </span>
+            <span data-component-id="badge-devices-count" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">3 Online</span>
+            </span>
+          </a>
+
+          <a href="../system-storage/SystemStorage.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">memory</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">System &amp; Storage</span>
+          </a>
+
+          <a href="#network-wifi" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-surface-hover border border-border-subtle text-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">wifi</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Network &amp; Wi-Fi</span>
+          </a>
+
+          <a href="../power-shutdown/PowerShutdown.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">power_settings_new</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Power &amp; Shutdown</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-gutter-xs pt-gutter-md border-t border-border-subtle">
+        <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Tailscale IPv4</span>
+        <span class="font-mono text-mono-sm text-on-surface-subtle tabular-nums" data-design-text-token="mono-sm">100.84.19.12</span>
+        <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">uptime 14d 06h 41m</span>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 min-w-0 flex flex-col justify-between">
+      <main class="flex-1 p-gutter-xl flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Top Bar -->
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-lg border-b border-border-subtle">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Network &amp; Wi-Fi</h1>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Tailscale Mesh VPN · Realtek RTL8111G GbE &amp; Intel 7260AC Wi-Fi</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-surface-elevated border border-border-subtle text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-title-md text-on-surface-subtle" aria-hidden="true">network_ping</span>
+              <span data-design-text-token="label-lg">Run Ping Sweep</span>
+            </button>
+
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">vpn_lock</span>
+              <span data-design-text-token="label-lg">Reconnect Tailscale</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 1: Tailscale Mesh & Interfaces -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Tailscale Mesh Card -->
+          <section aria-labelledby="tailscale-heading" class="xl:col-span-6 bg-surface-elevated border border-border-subtle rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-md">
+              <div>
+                <h2 id="tailscale-heading" class="font-headline text-headline-md text-on-surface-elevated" data-design-text-token="headline-md">Tailscale Mesh Status</h2>
+                <p class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">asus-k31am-j.tailnet-01.ts.net</p>
+              </div>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-healthy" aria-hidden="true"></span>
+                Direct P2P
+              </span>
+            </header>
+
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Tailscale IPv4</span>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">100.84.19.12</span>
+              </div>
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Home DERP Relay</span>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">SJC · 14 ms</span>
+              </div>
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">MagicDNS</span>
+                <span class="font-mono text-mono-md text-on-healthy-container" data-design-text-token="mono-md">Enabled (100.100.100.100)</span>
+              </div>
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Node Key Expiry</span>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">142 days remaining</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Physical Interfaces Card -->
+          <section aria-labelledby="interfaces-heading" class="xl:col-span-6 bg-surface-elevated border border-border-subtle rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-md">
+              <div>
+                <h2 id="interfaces-heading" class="font-headline text-headline-md text-on-surface-elevated" data-design-text-token="headline-md">Network Interfaces</h2>
+                <p class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Primary GbE + Wi-Fi Failover</p>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">0 packet drops</span>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md">
+              <!-- Ethernet -->
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-md text-on-surface" data-design-text-token="mono-md">enp2s0 (Ethernet · Primary)</span>
+                  <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">1000 Mbps Full</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-gutter-sm font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                  <span>192.168.1.44/24</span>
+                  <span>RX 184.2 GB · TX 62.9 GB</span>
+                </div>
+              </div>
+
+              <!-- Wi-Fi -->
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-md text-on-surface" data-design-text-token="mono-md">wlp3s0 (Wi-Fi · LabNet_5G)</span>
+                  <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">-54 dBm · Standby</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-gutter-sm font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                  <span>802.11ac · 866 Mbps</span>
+                  <span>Channel 149 (5 GHz)</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Row 2: Mesh Peers & Live Ping Diagnostics -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Tailscale Peers -->
+          <section aria-labelledby="peers-heading" class="xl:col-span-6 bg-surface-elevated border border-border-subtle rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-md">
+              <h2 id="peers-heading" class="font-headline text-headline-md text-on-surface-elevated" data-design-text-token="headline-md">Tailnet Peers</h2>
+              <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">3 peers online</span>
+            </header>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border-subtle font-label text-label-sm text-on-surface-muted">
+                    <th class="py-gutter-sm pr-gutter-md font-semibold">Hostname</th>
+                    <th class="py-gutter-sm pr-gutter-md font-semibold">Tailscale IP</th>
+                    <th class="py-gutter-sm pr-gutter-md font-semibold">Path</th>
+                    <th class="py-gutter-sm font-semibold">RTT</th>
+                  </tr>
+                </thead>
+                <tbody class="font-mono text-mono-sm text-on-surface divide-y divide-border-subtle tabular-nums">
+                  <tr>
+                    <td class="py-gutter-sm pr-gutter-md">macbook-pro-m3</td>
+                    <td class="py-gutter-sm pr-gutter-md text-on-surface-muted">100.84.19.4</td>
+                    <td class="py-gutter-sm pr-gutter-md text-on-healthy-container">direct</td>
+                    <td class="py-gutter-sm">11 ms</td>
+                  </tr>
+                  <tr>
+                    <td class="py-gutter-sm pr-gutter-md">pixel-9-field</td>
+                    <td class="py-gutter-sm pr-gutter-md text-on-surface-muted">100.84.19.18</td>
+                    <td class="py-gutter-sm pr-gutter-md text-on-warning-container">relay (sjc)</td>
+                    <td class="py-gutter-sm">38 ms</td>
+                  </tr>
+                  <tr>
+                    <td class="py-gutter-sm pr-gutter-md">nas-vault-backup</td>
+                    <td class="py-gutter-sm pr-gutter-md text-on-surface-muted">100.84.19.29</td>
+                    <td class="py-gutter-sm pr-gutter-md text-on-healthy-container">direct</td>
+                    <td class="py-gutter-sm">2 ms</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Network Diagnostics Terminal -->
+          <section aria-labelledby="net-diag-heading" class="xl:col-span-6 bg-surface-elevated border border-border-subtle rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-on-surface-subtle" aria-hidden="true">terminal</span>
+                <h2 id="net-diag-heading" class="font-mono text-mono-md text-on-surface-elevated" data-design-text-token="mono-md">tailscale netcheck</h2>
+              </div>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">UDP Reachable</span>
+            </header>
+
+            <div class="flex-1 bg-surface-terminal border border-border-subtle rounded p-gutter-md font-mono text-mono-sm text-on-surface-terminal flex flex-col gap-gutter-xs">
+              <div><span class="text-on-surface-muted">$</span> tailscale ping 100.84.19.4</div>
+              <div class="text-on-healthy-container">pong from macbook-pro-m3 (100.84.19.4) via 192.168.1.18:41641 in 11.2ms</div>
+              <div><span class="text-on-surface-muted">$</span> curl -sI https://stitch.withgoogle.com | head -n 1</div>
+              <div class="text-on-primary-container">HTTP/2 200 (TLS 1.3 handshake: 24ms)</div>
+              <div><span class="text-on-surface-muted">$</span> dig +short asus-k31am-j.tailnet-01.ts.net @100.100.100.100</div>
+              <div>100.84.19.12</div>
+            </div>
+          </section>
+        </div>
+
+      </main>
+
+      <!-- Compact Bottom System & Safety Status Strip -->
+      <footer class="bg-surface-elevated border-t border-border-subtle px-gutter-xl py-gutter-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">CPU</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">Celeron J1800 · 38% · 49°C</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">RAM/ZRAM</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">8 GB (4.2 GB active)</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Storage</span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                SSD Fallback 150 GB Quota
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">
+                Vault: HDD Mounted
+              </span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">UX Session</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-healthy" aria-hidden="true"></span>
+                Active
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-mono text-mono-sm text-on-surface-subtle tabular-nums" data-design-text-token="mono-sm">
+              Idle Shutdown 19:00 · 5/5 Gates Clean
+            </span>
+            <button data-component-id="button-compact" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-hover border border-border-subtle text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-label-lg text-on-warning-container" aria-hidden="true">pause_circle</span>
+              <span data-design-text-token="label-md">Hold Shutdown</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+  </div>
+
+
+</body></html>

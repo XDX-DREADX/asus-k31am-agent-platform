@@ -1,0 +1,16 @@
+# ==============================================================================
+# /etc/sudoers.d/ag-platform — Hak Istimewa Minimal Non-Root
+# Semua layanan runtime berjalan sebagai user non-root (`ag-agent` / `ag-vault`).
+# User `ag-agent` HANYA diizinkan mengeksekusi perintah spesifik berikut:
+#   1. /usr/bin/nmcli              (manajemen Wi-Fi & failover jaringan)
+#   2. /usr/bin/systemctl poweroff (graceful / safe-idle / emergency shutdown)
+# ==============================================================================
+
+Defaults:ag-agent !requiretty
+Defaults:ag-agent env_reset
+Defaults:ag-agent secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+Cmnd_Alias AG_NETWORK_CMDS = /usr/bin/nmcli
+Cmnd_Alias AG_POWER_CMDS   = /usr/bin/systemctl poweroff
+
+ag-agent ALL=(root) NOPASSWD: NOEXEC: AG_NETWORK_CMDS, AG_POWER_CMDS

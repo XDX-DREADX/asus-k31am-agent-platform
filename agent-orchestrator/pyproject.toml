@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ag-agent-orchestrator"
+version = "1.0.0"
+description = "Daemon X11 (ag-node-daemon), Playwright UX Runner/Healthcheck, and Antigravity GUI Worker for HUB_AGENT and LAPTOP_AGENT"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [
+  { name = "Antigravity Platform" }
+]
+dependencies = []
+
+[project.optional-dependencies]
+ux = [
+  "playwright>=1.46.0",
+]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+ag-node-daemon = "ag_orchestrator.node_agent:main"
+ag-ux-healthcheck = "ag_orchestrator.ux_healthcheck:main"
+ag-ux-runner = "ag_orchestrator.ux_runner:main"
+ag-worker = "ag_orchestrator.ag_worker:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

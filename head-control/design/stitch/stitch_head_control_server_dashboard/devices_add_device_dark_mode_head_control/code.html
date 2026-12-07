@@ -1,0 +1,462 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Devices &amp; Add Device (Dark Mode) — Head Control — AG Fleet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0F1115',
+        'on-surface': '#F1F5F9',
+        'surface-elevated': '#161A22',
+        'on-surface-elevated': '#F1F5F9',
+        'surface-subtle': '#12151B',
+        'on-surface-subtle': '#CBD5E1',
+        'surface-hover': '#1D222C',
+        'on-surface-hover': '#F8FAFC',
+        'surface-terminal': '#0A0C10',
+        'on-surface-terminal': '#E2E8F0',
+        'on-surface-muted': '#94A3B8',
+        'border-subtle': '#262C36',
+        'border-strong': '#363F4D',
+        'primary': '#3B82F6',
+        'on-primary': '#090D16',
+        'primary-container': '#162A4A',
+        'on-primary-container': '#93C5FD',
+        'healthy': '#10B981',
+        'on-healthy': '#022C22',
+        'healthy-container': '#0B2920',
+        'on-healthy-container': '#4EDEA3',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#2B1D07',
+        'on-warning-container': '#FBBF24',
+        'halt': '#EF4444',
+        'on-halt': '#3C0909',
+        'halt-container': '#2E1013',
+        'on-halt-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-surface relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Fixed Left Sidebar (240px = w-60) -->
+    <aside class="w-full lg:w-60 lg:min-h-[1024px] shrink-0 bg-surface-subtle border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col justify-between p-gutter-md gap-gutter-xl" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-8 h-8 rounded bg-primary-container border border-border-strong flex items-center justify-center text-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">terminal</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Head Control</span>
+                <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">AG Fleet · v2.5</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Theme: Dark (Auto / Light / Dark)" title="Theme: Auto / Light / Dark" class="inline-flex items-center justify-center w-7 h-7 rounded bg-surface-elevated border border-border-subtle text-on-surface-subtle transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">dark_mode</span>
+            </button>
+          </div>
+
+          <div data-component-id="badge-server-online" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-healthy-container border border-border-subtle text-on-healthy-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-healthy shrink-0" aria-hidden="true"></span>
+            <span class="font-label text-label-sm tracking-tight tabular-nums" data-design-text-token="label-sm">ASUS K31AM-J · Hub Online</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <a href="../agent-queue-dark/AgentQueueDark.html" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dns</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Agent Queue</span>
+            </span>
+          </a>
+
+          <a href="#devices" aria-current="page" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-surface-hover border border-border-subtle text-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">devices</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Devices</span>
+            </span>
+            <span data-component-id="badge-devices-count" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">3 Online</span>
+            </span>
+          </a>
+
+          <a href="../system-storage/SystemStorage.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">memory</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">System &amp; Storage</span>
+          </a>
+
+          <a href="../network-wifi/NetworkWifi.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">wifi</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Network &amp; Wi-Fi</span>
+          </a>
+
+          <a href="../power-shutdown/PowerShutdown.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">power_settings_new</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Power &amp; Shutdown</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-gutter-xs pt-gutter-md border-t border-border-subtle">
+        <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Tailscale IPv4</span>
+        <span class="font-mono text-mono-sm text-on-surface-subtle tabular-nums" data-design-text-token="mono-sm">100.84.19.12</span>
+        <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">uptime 14d 06h 41m</span>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 min-w-0 flex flex-col justify-between">
+      <main class="flex-1 p-gutter-xl flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Top Bar -->
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-lg border-b border-border-subtle">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Fleet Devices</h1>
+            <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">4 paired nodes · 3 online · Tailscale Mesh</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="btn-open-add-device" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Add Device</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Grid of Connected Device Cards -->
+        <section aria-label="Connected Devices" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
+          <!-- Device 1: ASUS K31AM-J (HUB + AGENT) -->
+          <article class="bg-surface-elevated border border-border-subtle rounded-md p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="px-gutter-sm py-0.5 rounded-sm bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">HUB + AGENT</span>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-mono text-mono-sm" data-design-text-token="mono-sm">IDLE</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">ASUS K31AM-J</h2>
+                <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">100.84.19.12</p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-border-subtle">
+              <div class="flex items-center justify-between font-mono text-mono-sm tabular-nums">
+                <span class="text-on-surface-muted">CPU</span>
+                <span class="text-on-surface">38%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-surface-terminal overflow-hidden">
+                <div class="h-full bg-primary rounded-full w-2/5"></div>
+              </div>
+              <div class="flex items-center justify-between font-mono text-mono-sm tabular-nums">
+                <span class="text-on-surface-muted">RAM</span>
+                <span class="text-on-surface">52%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-surface-terminal overflow-hidden">
+                <div class="h-full bg-healthy rounded-full w-1/2"></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Device 2: Laptop-i5-Work (LAPTOP AGENT) -->
+          <article class="bg-surface-elevated border border-border-subtle rounded-md p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="px-gutter-sm py-0.5 rounded-sm bg-surface-hover border border-border-subtle text-on-surface-subtle font-mono text-mono-sm" data-design-text-token="mono-sm">LAPTOP AGENT</span>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-mono text-mono-sm" data-design-text-token="mono-sm">IDLE</span>
+              </div>
+              <div class="flex items-start justify-between gap-gutter-xs">
+                <div>
+                  <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Laptop-i5-Work</h2>
+                  <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">100.84.19.21</p>
+                </div>
+                <span class="font-mono text-mono-sm text-on-healthy-container tabular-nums" data-design-text-token="mono-sm">94% AC</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-border-subtle">
+              <div class="flex items-center justify-between font-mono text-mono-sm tabular-nums">
+                <span class="text-on-surface-muted">CPU</span>
+                <span class="text-on-surface">12%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-surface-terminal overflow-hidden">
+                <div class="h-full bg-healthy rounded-full w-1/6"></div>
+              </div>
+              <div class="flex items-center justify-between font-mono text-mono-sm tabular-nums">
+                <span class="text-on-surface-muted">RAM</span>
+                <span class="text-on-surface">41%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-surface-terminal overflow-hidden">
+                <div class="h-full bg-healthy rounded-full w-2/5"></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Device 3: ThinkPad-T480 (LAPTOP AGENT, BUSY) -->
+          <article class="bg-surface-elevated border border-border-subtle rounded-md p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="px-gutter-sm py-0.5 rounded-sm bg-surface-hover border border-border-subtle text-on-surface-subtle font-mono text-mono-sm" data-design-text-token="mono-sm">LAPTOP AGENT</span>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-mono text-mono-sm" data-design-text-token="mono-sm">BUSY</span>
+              </div>
+              <div class="flex items-start justify-between gap-gutter-xs">
+                <div>
+                  <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">ThinkPad-T480</h2>
+                  <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">100.84.19.34</p>
+                </div>
+                <span class="font-mono text-mono-sm text-on-warning-container tabular-nums" data-design-text-token="mono-sm">68% BAT</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-border-subtle">
+              <div class="flex items-center justify-between font-mono text-mono-sm tabular-nums">
+                <span class="text-on-surface-muted">CPU</span>
+                <span class="text-on-warning-container">86%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-surface-terminal overflow-hidden">
+                <div class="h-full bg-warning rounded-full w-5/6"></div>
+              </div>
+              <div class="flex items-center justify-between font-mono text-mono-sm tabular-nums">
+                <span class="text-on-surface-muted">RAM</span>
+                <span class="text-on-surface">74%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-surface-terminal overflow-hidden">
+                <div class="h-full bg-primary rounded-full w-3/4"></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Device 4: Pixel-9-Field (MAIN DEVICE, OFFLINE) -->
+          <article class="bg-surface-elevated border border-border-subtle rounded-md p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="px-gutter-sm py-0.5 rounded-sm bg-surface-hover border border-border-subtle text-on-surface-subtle font-mono text-mono-sm" data-design-text-token="mono-sm">MAIN DEVICE</span>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-halt-container text-on-halt-container font-mono text-mono-sm" data-design-text-token="mono-sm">OFFLINE</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Pixel-9-Field</h2>
+                <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">100.84.19.18</p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Android APK · v1.8.0</span>
+              <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">Last seen: 14m ago</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Add Device Setup Modal (Inline Open Panel for Pairing Flow) -->
+        <section id="add-device-modal" role="dialog" aria-labelledby="add-device-title" class="bg-surface-elevated border border-border-strong rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-border-subtle pb-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="add-device-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Add Device to AG Fleet</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Generate a 15-minute Tailscale pairing token for a repurposed laptop agent or Android controller.</p>
+            </div>
+            <div class="flex items-center gap-gutter-md">
+              <!-- Role Toggle: Agent Device vs Main Device -->
+              <div role="group" aria-label="Device Role" class="inline-flex rounded bg-surface border border-border-subtle p-0.5">
+                <button type="button" data-role="agent" aria-pressed="true" class="role-btn px-gutter-md py-gutter-xs rounded-sm bg-primary-container text-on-primary-container font-label text-label-md transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md">Agent Device</span>
+                </button>
+                <button type="button" data-role="main" aria-pressed="false" class="role-btn px-gutter-md py-gutter-xs rounded-sm text-on-surface-muted font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface">
+                  <span data-design-text-token="label-md">Main Device</span>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+            <!-- Left: Pairing Token + One-Line Setup Command -->
+            <div class="lg:col-span-8 flex flex-col gap-gutter-md">
+              <!-- 15-minute Pairing Token -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">15-Minute Pairing Token</span>
+                  <span class="font-mono text-mono-sm text-on-warning-container tabular-nums" data-design-text-token="mono-sm">Expires in 14:58</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm bg-surface-terminal border border-border-subtle rounded p-gutter-md">
+                  <code id="pairing-token-val" class="font-mono text-headline-md text-on-healthy-container tabular-nums" data-design-text-token="headline-md">HC-AG-9F4K-28M1</code>
+                  <button id="btn-copy-token" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-elevated border border-border-subtle text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-hover">
+                    <span class="material-symbols-outlined text-label-lg" aria-hidden="true">content_copy</span>
+                    <span data-design-text-token="label-md">Copy Token</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- One-line Linux/Windows Setup Command -->
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Linux / Windows Agent Bootstrap Command</span>
+                <div class="flex items-center justify-between gap-gutter-sm bg-surface-terminal border border-border-subtle rounded p-gutter-md">
+                  <code id="setup-cmd-val" class="font-mono text-mono-sm text-on-surface-terminal overflow-x-auto" data-design-text-token="mono-sm">curl -fsSL https://100.84.19.12/pair.sh | sh -s -- --token HC-AG-9F4K-28M1 --role agent</code>
+                  <button id="btn-copy-cmd" type="button" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-elevated border border-border-subtle text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-hover">
+                    <span class="material-symbols-outlined text-label-lg" aria-hidden="true">content_copy</span>
+                    <span data-design-text-token="label-md">Copy</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Scannable QR Code for Android APK Main Device -->
+            <div class="lg:col-span-4 flex flex-col items-center justify-center gap-gutter-sm p-gutter-md rounded bg-surface-subtle border border-border-subtle">
+              <div class="p-gutter-sm rounded bg-on-surface">
+                <!-- Inline SVG QR Code -->
+                <svg width="112" height="112" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Android APK Pairing QR Code">
+                  <rect width="21" height="21" fill="#E2E2E8"></rect>
+                  <rect x="1" y="1" width="7" height="7" fill="#0F1115"></rect>
+                  <rect x="2" y="2" width="5" height="5" fill="#E2E2E8"></rect>
+                  <rect x="3" y="3" width="3" height="3" fill="#0F1115"></rect>
+                  <rect x="13" y="1" width="7" height="7" fill="#0F1115"></rect>
+                  <rect x="14" y="2" width="5" height="5" fill="#E2E2E8"></rect>
+                  <rect x="15" y="3" width="3" height="3" fill="#0F1115"></rect>
+                  <rect x="1" y="13" width="7" height="7" fill="#0F1115"></rect>
+                  <rect x="2" y="14" width="5" height="5" fill="#E2E2E8"></rect>
+                  <rect x="3" y="15" width="3" height="3" fill="#0F1115"></rect>
+                  <rect x="9" y="2" width="2" height="2" fill="#0F1115"></rect>
+                  <rect x="9" y="6" width="2" height="3" fill="#0F1115"></rect>
+                  <rect x="2" y="9" width="3" height="2" fill="#0F1115"></rect>
+                  <rect x="7" y="9" width="4" height="2" fill="#0F1115"></rect>
+                  <rect x="13" y="9" width="3" height="2" fill="#0F1115"></rect>
+                  <rect x="18" y="9" width="2" height="2" fill="#0F1115"></rect>
+                  <rect x="10" y="12" width="2" height="3" fill="#0F1115"></rect>
+                  <rect x="14" y="13" width="3" height="2" fill="#0F1115"></rect>
+                  <rect x="18" y="13" width="2" height="4" fill="#0F1115"></rect>
+                  <rect x="10" y="17" width="3" height="3" fill="#0F1115"></rect>
+                  <rect x="15" y="17" width="4" height="2" fill="#0F1115"></rect>
+                </svg>
+              </div>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Android APK Pairing</span>
+              <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Scan in Head Control Mobile</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Compact Bottom System & Safety Status Strip -->
+      <footer class="bg-surface-elevated border-t border-border-subtle px-gutter-xl py-gutter-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">CPU</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">Celeron J1800 · 38% · 49°C</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">RAM/ZRAM</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">8 GB (4.2 GB active)</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Storage</span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                SSD Fallback 150 GB Quota
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">
+                Vault: HDD Mounted
+              </span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">UX Session</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-healthy" aria-hidden="true"></span>
+                Active
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-mono text-mono-sm text-on-surface-subtle tabular-nums" data-design-text-token="mono-sm">
+              Idle Shutdown 19:00 · 5/5 Gates Clean
+            </span>
+            <button data-component-id="button-compact" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-hover border border-border-subtle text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-label-lg text-on-warning-container" aria-hidden="true">pause_circle</span>
+              <span data-design-text-token="label-md">Hold Shutdown</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var roleBtns = document.querySelectorAll('.role-btn');
+      var cmdEl = document.getElementById('setup-cmd-val');
+      roleBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          roleBtns.forEach(function (b) {
+            b.setAttribute('aria-pressed', 'false');
+            b.classList.remove('bg-primary-container', 'text-on-primary-container');
+            b.classList.add('text-on-surface-muted');
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.classList.remove('text-on-surface-muted');
+          btn.classList.add('bg-primary-container', 'text-on-primary-container');
+          if (cmdEl) {
+            var role = btn.getAttribute('data-role') || 'agent';
+            cmdEl.textContent = 'curl -fsSL https://100.84.19.12/pair.sh | sh -s -- --token HC-AG-9F4K-28M1 --role ' + role;
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

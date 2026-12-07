@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/agentqueueview.tsx","./src/components/devicesview.tsx","./src/components/networkwifiview.tsx","./src/components/onboardingmodal.tsx","./src/components/powershutdownview.tsx","./src/components/qrcodesvg.tsx","./src/components/systemstorageview.tsx"],"version":"5.9.3"}

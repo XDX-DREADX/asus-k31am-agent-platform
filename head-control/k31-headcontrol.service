@@ -1,0 +1,29 @@
+[Unit]
+Description=Head Control FastAPI Hub & Web Dashboard (ASUS K31AM-J Non-Root Service)
+After=network-online.target tailscaled.service
+Wants=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=ag-agent
+Group=ag-agent
+WorkingDirectory=/opt/ag/head-control/backend
+EnvironmentFile=-/etc/ag/ag.env
+Environment=AG_HUB_PORT=8765
+Environment=AG_FRONTEND_DIST_DIR=/opt/ag/head-control/frontend/dist
+ExecStart=/opt/ag/head-control/backend/.venv/bin/k31-headcontrol
+Restart=always
+RestartSec=5
+# NoNewPrivileges=false agar user non-root ag-agent dapat menggunakan aturan
+# /etc/sudoers.d/ag-platform minimal (/usr/bin/nmcli & /usr/bin/systemctl poweroff)
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/srv/ag/workspaces /srv/ag/ssd-state
+InaccessiblePaths=/srv/ag/personal
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=k31-headcontrol
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ag-scaffolder-cli"
+version = "1.0.0"
+description = "Cross-OS (Windows 11 & Debian 12) project & Antigravity context pack/unpack CLI for asus-k31am-agent-platform"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [
+  { name = "Antigravity Platform" }
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+ag-pack = "ag_scaffolder.cli:main_pack"
+ag-unpack = "ag_scaffolder.cli:main_unpack"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

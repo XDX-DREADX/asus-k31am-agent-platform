@@ -1,0 +1,377 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Power &amp; Shutdown — Head Control — ASUS K31AM-J</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#0F172A',
+        'surface-subtle': '#F8FAFC',
+        'on-surface-subtle': '#334155',
+        'surface-hover': '#F1F5F9',
+        'on-surface-hover': '#0F172A',
+        'surface-terminal': '#F8FAFC',
+        'on-surface-terminal': '#0F172A',
+        'on-surface-muted': '#64748B',
+        'border-subtle': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DBEAFE',
+        'on-primary-container': '#1E40AF',
+        'healthy': '#10B981',
+        'on-healthy': '#022C22',
+        'healthy-container': '#D1FAE5',
+        'on-healthy-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#92400E',
+        'halt': '#EF4444',
+        'on-halt': '#3C0909',
+        'halt-container': '#FEE2E2',
+        'on-halt-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Fixed Left Sidebar (240px = w-60) -->
+    <aside class="w-full lg:w-60 lg:min-h-[1024px] shrink-0 bg-surface-subtle border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col justify-between p-gutter-md gap-gutter-xl" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-8 h-8 rounded bg-primary-container border border-border-strong flex items-center justify-center text-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">terminal</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Head Control</span>
+                <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">v2.4.1-ops</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Theme: Light (Auto / Light / Dark)" title="Theme: Auto / Light / Dark" class="inline-flex items-center justify-center w-7 h-7 rounded bg-surface-elevated border border-border-subtle text-on-surface-subtle transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">light_mode</span>
+            </button>
+          </div>
+
+          <div data-component-id="badge-server-online" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-healthy-container border border-border-subtle text-on-healthy-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-healthy shrink-0" aria-hidden="true"></span>
+            <span class="font-label text-label-sm tracking-tight tabular-nums" data-design-text-token="label-sm">ASUS K31AM-J · Hub Online</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <a href="../agent-queue/AgentQueue.html" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dns</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Agent Queue</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">1</span>
+            </span>
+          </a>
+
+          <a href="../devices/Devices.html" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">devices</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Devices</span>
+            </span>
+            <span data-component-id="badge-devices-count" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">3 Online</span>
+            </span>
+          </a>
+
+          <a href="../system-storage/SystemStorage.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">memory</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">System &amp; Storage</span>
+          </a>
+
+          <a href="../network-wifi/NetworkWifi.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-muted transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">wifi</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Network &amp; Wi-Fi</span>
+          </a>
+
+          <a href="#power-shutdown" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-surface-hover border border-border-subtle text-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">power_settings_new</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Power &amp; Shutdown</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-gutter-xs pt-gutter-md border-t border-border-subtle">
+        <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Tailscale IPv4</span>
+        <span class="font-mono text-mono-sm text-on-surface-subtle tabular-nums" data-design-text-token="mono-sm">100.84.19.12</span>
+        <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">uptime 14d 06h 41m</span>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 min-w-0 flex flex-col justify-between">
+      <main class="flex-1 p-gutter-xl flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Top Bar -->
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-lg border-b border-border-subtle">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Power &amp; Shutdown</h1>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">ACPI S5 Safe-Idle Orchestrator · Wake-on-LAN &amp; Thermal Guard</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-surface-elevated border border-border-subtle text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-hover hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-title-md text-on-surface-subtle" aria-hidden="true">bolt</span>
+              <span data-design-text-token="label-lg">Test Wake-on-LAN</span>
+            </button>
+
+            <button id="btn-hold-primary" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">pause_circle</span>
+              <span data-design-text-token="label-lg">Hold Shutdown</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 1: Safe-Idle Countdown & 5/5 Safety Gates -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Safe-Idle Timer Card -->
+          <section aria-labelledby="idle-timer-heading" class="xl:col-span-5 bg-surface-elevated border border-border-subtle rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-md">
+                <div>
+                  <h2 id="idle-timer-heading" class="font-headline text-headline-md text-on-surface-elevated" data-design-text-token="headline-md">Safe-Idle Countdown</h2>
+                  <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Triggers ACPI poweroff after 30m of idle</p>
+                </div>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">
+                  5/5 Gates Clean
+                </span>
+              </header>
+
+              <div class="p-gutter-lg rounded bg-surface-terminal border border-border-subtle flex flex-col items-center justify-center gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Time Until Poweroff</span>
+                <span id="power-countdown-display" class="font-mono text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">19:00</span>
+                <span class="font-mono text-mono-sm text-on-healthy-container tabular-nums" data-design-text-token="mono-sm">AC Mains Online · 49°C</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-border-subtle">
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-surface-hover border border-border-subtle text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-border-strong">
+                <span data-design-text-token="label-md">Reset 30m Window</span>
+              </button>
+              <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">systemd-inhibit: 0 locks</span>
+            </div>
+          </section>
+
+          <!-- 5/5 Safety Gates Checklist -->
+          <section aria-labelledby="gates-heading" class="xl:col-span-7 bg-surface-elevated border border-border-subtle rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-md">
+              <h2 id="gates-heading" class="font-headline text-headline-md text-on-surface-elevated" data-design-text-token="headline-md">Pre-Shutdown Safety Gates (5/5)</h2>
+              <span class="font-mono text-mono-sm text-on-healthy-container" data-design-text-token="mono-sm">All gates passing</span>
+            </header>
+
+            <ul class="flex flex-col gap-gutter-sm">
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-surface-subtle border border-border-subtle">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-on-healthy-container" aria-hidden="true">check_circle</span>
+                  <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Agent Queue Idle</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">0 active coding/UX jobs</span>
+              </li>
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-surface-subtle border border-border-subtle">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-on-healthy-container" aria-hidden="true">check_circle</span>
+                  <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Rsync &amp; SHA-256 Sync</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">No pending pull manifests</span>
+              </li>
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-surface-subtle border border-border-subtle">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-on-healthy-container" aria-hidden="true">check_circle</span>
+                  <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Personal Vault I/O</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">0 open handles on /mnt/vault</span>
+              </li>
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-surface-subtle border border-border-subtle">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-on-healthy-container" aria-hidden="true">check_circle</span>
+                  <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">SSH / Tailscale Sessions</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">0 interactive TTY locks</span>
+              </li>
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-surface-subtle border border-border-subtle">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-on-healthy-container" aria-hidden="true">check_circle</span>
+                  <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Thermal &amp; AC Guard</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">49°C nominal · Mains OK</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- Row 2: Wake-on-LAN & Destructive Power Actions -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Wake-on-LAN -->
+          <section aria-labelledby="wol-heading" class="xl:col-span-6 bg-surface-elevated border border-border-subtle rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-md">
+              <h2 id="wol-heading" class="font-headline text-headline-md text-on-surface-elevated" data-design-text-token="headline-md">Wake-on-LAN &amp; BIOS Policy</h2>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">WoL Armed</span>
+            </header>
+
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">NIC MAC (enp2s0)</span>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">D8:50:E6:4A:91:0C</span>
+              </div>
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">ethtool Mode</span>
+                <span class="font-mono text-mono-md text-on-surface" data-design-text-token="mono-md">g (MagicPacket)</span>
+              </div>
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">AC Power Loss</span>
+                <span class="font-mono text-mono-md text-on-surface" data-design-text-token="mono-md">Power On</span>
+              </div>
+              <div class="p-gutter-md rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Quiet Window</span>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">02:00 – 06:00 PST</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Immediate Power Actions (Destructive Zone) -->
+          <section aria-labelledby="power-actions-heading" class="xl:col-span-6 bg-surface-elevated border border-border-subtle rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm border-b border-border-subtle pb-gutter-md">
+                <h2 id="power-actions-heading" class="font-headline text-headline-md text-on-surface-elevated" data-design-text-token="headline-md">Immediate Power Control</h2>
+                <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-halt-container text-on-halt-container font-label text-label-sm" data-design-text-token="label-sm">Operator Override</span>
+              </header>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                Executes immediate ACPI state transitions on ASUS K31AM-J. Ensure all Tailscale agent pulls are complete before halting.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-md border-t border-border-subtle">
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-surface-hover border border-border-subtle text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change hover:border-border-strong">
+                <span class="material-symbols-outlined text-title-md text-on-warning-container" aria-hidden="true">restart_alt</span>
+                <span data-design-text-token="label-lg">Reboot System</span>
+              </button>
+
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-halt-container border border-halt text-on-halt-container font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">power_settings_new</span>
+                <span data-design-text-token="label-lg">Graceful Shutdown</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+      </main>
+
+      <!-- Compact Bottom System & Safety Status Strip -->
+      <footer class="bg-surface-elevated border-t border-border-subtle px-gutter-xl py-gutter-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">CPU</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">Celeron J1800 · 38% · 49°C</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">RAM/ZRAM</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">8 GB (4.2 GB active)</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Storage</span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                SSD Fallback 150 GB Quota
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">
+                Vault: HDD Mounted
+              </span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">UX Session</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-healthy-container text-on-healthy-container font-label text-label-sm" data-design-text-token="label-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-healthy" aria-hidden="true"></span>
+                Active
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-mono text-mono-sm text-on-surface-subtle tabular-nums" data-design-text-token="mono-sm">
+              Idle Shutdown 19:00 · 5/5 Gates Clean
+            </span>
+            <button data-component-id="button-compact" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-hover border border-border-subtle text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-label-lg text-on-warning-container" aria-hidden="true">pause_circle</span>
+              <span data-design-text-token="label-md">Hold Shutdown</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+  </div>
+
+
+</body></html>

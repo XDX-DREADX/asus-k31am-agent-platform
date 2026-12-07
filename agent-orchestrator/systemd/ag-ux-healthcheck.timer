@@ -1,0 +1,14 @@
+[Unit]
+Description=Run UX Session Healthcheck daily after morning startup
+
+[Timer]
+# Berjalan otomatis 3 menit setelah server/laptop dinyalakan pagi hari,
+# serta terjadwal harian pukul 07:05 pagi bila perangkat menyala semalaman.
+OnBootSec=3min
+OnCalendar=*-*-* 07:05:00
+Persistent=true
+AccuracySec=30s
+Unit=ag-ux-healthcheck.service
+
+[Install]
+WantedBy=timers.target

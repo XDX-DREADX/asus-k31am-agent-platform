@@ -1,0 +1,48 @@
+# ==============================================================================
+# Storage Topology Configuration — HUB_AGENT (ASUS K31AM-J)
+# Sinkron dengan shared/contract.yaml (node_paths.personal_vault)
+# ==============================================================================
+# Aturan:
+# 1. Hanya berlaku untuk profil `--profile hub-k31am` (role: HUB_AGENT).
+# 2. Selama HDD fisik berlabel `AG_VAULT_HDD` belum terpasang, `/srv/ag/personal`
+#    dipetakan ke sparse loopback image ext4 berkuota keras 150 GB di SSD 500 GB.
+# 3. Begitu HDD berlabel `AG_VAULT_HDD` terpasang dan dimigrasi menggunakan
+#    `migrate_ssd_to_hdd.sh`, `/srv/ag/personal` otomatis beralih ke HDD fisik.
+# 4. User Antigravity (`ag-agent`) DILARANG KERAS memiliki izin tulis ke
+#    `/srv/ag/personal` (dikunci ke `ag-vault:ag-vault` mode 0750 + POSIX ACL).
+# ==============================================================================
+
+topology_version: "1.0"
+target_profile: "hub-k31am"
+target_role: "HUB_AGENT"
+
+personal_vault:
+  mount_point: "/srv/ag/personal"
+  fstab_marker_begin: "# BEGIN AG_PERSONAL_VAULT_MANAGED"
+  fstab_marker_end: "# END AG_PERSONAL_VAULT_MANAGED"
+
+  permissions:
+    owner_user: "ag-vault"
+    owner_group: "ag-vault"
+    octal_mode: "0750"
+    denied_users:
+      - "ag-agent" # User runtime Antigravity tidak boleh punya akses tulis/baca langsung
+
+  primary_hdd:
+    filesystem_label: "AG_VAULT_HDD"
+    filesystem_type: "ext4"
+    mount_options: "defaults,noatime,nodev,nosuid,noexec,nofail"
+    fstab_dump: 0
+    fstab_pass: 2
+
+  fallback_ssd_loopback:
+    container_dir: "/srv/ag/.vault-loopback"
+    image_path: "/srv/ag/.vault-loopback/personal-vault-150g.img"
+    filesystem_label: "AG_VAULT_SSD_LOOP"
+    filesystem_type: "ext4"
+    quota_gb: 150
+    sparse_allocation: true
+    reserved_blocks_pct: 1
+    mount_options: "loop,noatime,nodev,nosuid,noexec,nofail"
+    fstab_dump: 0
+    fstab_pass: 2

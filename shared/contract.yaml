@@ -1,0 +1,530 @@
+# ==============================================================================
+# Single Source of Truth (SSOT) — asus-k31am-agent-platform
+# ==============================================================================
+# Dokumen ini mengunci kontrak arsitektur lintas komponen:
+# - server-provisioning/ (Debian 12 XFCE Hub & Laptop Agent nodes)
+# - scaffolder-cli/      (Pack/unpack & normalisasi manifest di Main Device)
+# - agent-orchestrator/  (Daemon eksekutor job pada HUB_AGENT & LAPTOP_AGENT)
+# - head-control/        (FastAPI Control Plane, SQLite WAL, & Web Dashboard)
+# - win11-client/        (Tauri Desktop Win11 & Tauri Android APK Main Device)
+# ==============================================================================
+
+contract_version: "1.0.0"
+platform_name: "asus-k31am-agent-platform"
+
+hardware_baseline:
+  hub_primary:
+    model: "ASUS K31AM-J"
+    os: "Debian 12 (Bookworm) XFCE"
+    cpu: "Intel Celeron J1800"
+    ram_gb: 8
+    primary_storage: "SSD 500 GB"
+    secondary_storage: "HDD Expansion (planned, dedicated mount under /srv/ag/personal)"
+    role: "HUB_AGENT"
+  worker_nodes:
+    description: "Laptop-laptop bekas di rumah sebagai worker node murni tanpa Personal Vault"
+    os: "Debian 12 (Bookworm) XFCE"
+    role: "LAPTOP_AGENT"
+  control_clients:
+    description: "Perangkat pengendali pengguna (bukan eksekutor Agent)"
+    role: "MAIN_DEVICE"
+    surfaces:
+      - "Windows 11 (Tauri Desktop App + Scaffolder CLI)"
+      - "Web Dashboard (dilayani langsung oleh FastAPI Hub)"
+      - "Android Smartphone (Tauri Android APK — khusus MAIN_DEVICE, bukan Agent)"
+
+# ------------------------------------------------------------------------------
+# 1. Abstraksi Path Node (Debian 12 Hub & Laptop Agents)
+# ------------------------------------------------------------------------------
+node_paths:
+  base_root: "/srv/ag"
+
+  workspaces:
+    root: "/srv/ag/workspaces"
+    inbox: "/srv/ag/workspaces/inbox"         # Arsip proyek masuk (.tar.zst / .zip) menunggu verifikasi & unpack
+    active: "/srv/ag/workspaces/active"       # Workspace aktif per job (/srv/ag/workspaces/active/<job_id>)
+    outbox: "/srv/ag/workspaces/outbox"       # Paket hasil eksekusi siap di-pull oleh MAIN_DEVICE
+    pkg_cache: "/srv/ag/workspaces/pkg-cache" # Cache lokal lintas job (npm/pnpm store, pip/uv cache, pub/flutter cache)
+
+  personal_vault:
+    path: "/srv/ag/personal"
+    allowed_roles:
+      - "HUB_AGENT"
+    forbidden_roles:
+      - "LAPTOP_AGENT"
+      - "MAIN_DEVICE" # MAIN_DEVICE hanya mengakses melalui API resmi bila diizinkan, tidak me-mount path node ini sebagai agent
+    policy: >
+      Khusus untuk HUB_AGENT (ASUS K31AM-J). Direktori ini TIDAK BOLEH dibuat,
+      di-mount, atau direplikasi pada node LAPTOP_AGENT. Siap dipetakan ke
+      partisi/mount HDD ekspansi di masa depan tanpa mengubah path kontrak.
+
+  ssd_state:
+    root: "/srv/ag/ssd-state"
+    chromium_ux_profile: "/srv/ag/ssd-state/chromium-ux-profile"
+    hub_sqlite_db: "/srv/ag/ssd-state/hub.db" # Khusus HUB_AGENT (SQLite WAL wajib di SSD)
+    allowed_roles:
+      - "HUB_AGENT"
+      - "LAPTOP_AGENT"
+    policy: >
+      Seluruh state ber-I/O tinggi termasuk profil persisten Chromium untuk
+      fase UX_DESIGNING (Stitch / browser UX session) wajib berada di SSD.
+
+# ------------------------------------------------------------------------------
+# 2. Spesifikasi Format ag-manifest.json
+# ------------------------------------------------------------------------------
+manifest_spec:
+  filename: "ag-manifest.json"
+  schema_version: "1.0"
+
+  normalization_tokens:
+    WORKSPACE_ROOT:
+      token: "{{WORKSPACE_ROOT}}"
+      description: >
+        Menggantikan path absolut root proyek asal (mis. C:\Projects\app di Win11)
+        dan di-resolve menjadi /srv/ag/workspaces/active/<job_id> saat UNPACKING,
+        lalu dikembalikan ke token {{WORKSPACE_ROOT}} saat PACKING.
+    GEMINI_HOME:
+      token: "{{GEMINI_HOME}}"
+      description: >
+        Menggantikan path direktori konfigurasi/state Antigravity & Gemini
+        (mis. %USERPROFILE%\.gemini di Windows 11 <-> ~/.gemini pada user agent Debian 12).
+
+  normalization_rules:
+    reject_unnormalized_host_paths: true
+    enforce_posix_separators_in_manifest: true
+    prevent_path_traversal: true # Menolak '..' atau symlink keluar dari {{WORKSPACE_ROOT}}
+    on_violation_state: "FAILED_INTEGRITY_HALT"
+
+  supported_stacks:
+    nodejs:
+      package_managers:
+        - "npm"
+        - "pnpm"
+      pkg_cache_subdirs:
+        npm: "/srv/ag/workspaces/pkg-cache/npm"
+        pnpm: "/srv/ag/workspaces/pkg-cache/pnpm-store"
+    python:
+      package_managers:
+        - "pip"
+        - "uv"
+      pkg_cache_subdirs:
+        pip: "/srv/ag/workspaces/pkg-cache/pip"
+        uv: "/srv/ag/workspaces/pkg-cache/uv"
+    flutter:
+      package_managers:
+        - "dart"
+        - "flutter"
+      pkg_cache_subdirs:
+        dart: "/srv/ag/workspaces/pkg-cache/pub-cache"
+        flutter: "/srv/ag/workspaces/pkg-cache/flutter-cache"
+
+  required_fields:
+    - "manifest_version"
+    - "project_name"
+    - "stack"
+    - "paths"
+    - "task"
+    - "integrity"
+
+  json_structure:
+    manifest_version: "1.0"
+    project_name: "string (slug/nama proyek)"
+    job_id: "string | null (diisi UUID/ULID saat job didaftarkan ke Hub)"
+    source_device_id: "string (device_id dari MAIN_DEVICE pengirim)"
+    created_at: "string (ISO-8601 UTC)"
+    stack:
+      name: "nodejs | python | flutter"
+      package_manager: "npm | pnpm | pip | uv | dart | flutter"
+      runtime_version: "string (mis. '>=20', '3.11', '3.24.0')"
+    paths:
+      workspace_root: "{{WORKSPACE_ROOT}}"
+      gemini_home: "{{GEMINI_HOME}}"
+      config_files_normalized:
+        - "string (daftar file relatif yang memuat token normalisasi)"
+    ux_design:
+      enabled: "boolean (true jika wajib melewati state UX_DESIGNING)"
+      stitch_reference_dir: "string | null (relatif terhadap {{WORKSPACE_ROOT}})"
+    task:
+      prompt: "string (instruksi utama untuk Agent)"
+      require_plan_approval: "boolean (default: true)"
+      commands:
+        install: "string"
+        lint: "string | null"
+        test: "string"
+        build: "string | null"
+    exclude_patterns:
+      - ".git/**"
+      - "node_modules/**"
+      - ".venv/**"
+      - ".dart_tool/**"
+      - "build/**"
+      - ".env"
+    integrity:
+      algorithm: "sha256"
+      archive_sha256: "string (hex digest 64 karakter dari paket arsip)"
+      file_count: "integer"
+
+# ------------------------------------------------------------------------------
+# 3. State Machine Job
+# ------------------------------------------------------------------------------
+job_state_machine:
+  initial_state: "QUEUED"
+  terminal_states:
+    - "DONE"
+    - "FAILED_INTEGRITY_HALT"
+
+  states:
+    QUEUED:
+      category: "pending"
+      actor: "HUB_CONTROL_PLANE"
+      description: "Job terdaftar di Hub dan menunggu diambil oleh target_device_id (HUB_AGENT / LAPTOP_AGENT)."
+    UNPACKING:
+      category: "active"
+      actor: "AGENT_DEVICE"
+      description: "Agent memverifikasi SHA-256 inbox, mengekstrak arsip ke /srv/ag/workspaces/active/<job_id>, dan me-resolve token {{WORKSPACE_ROOT}} serta {{GEMINI_HOME}}."
+    UX_DESIGNING:
+      category: "active"
+      actor: "AGENT_DEVICE"
+      description: "Agent menjalankan eksplorasi/generasi desain UX menggunakan profil /srv/ag/ssd-state/chromium-ux-profile (mis. alur Stitch) sebelum menyusun rencana."
+    WAITING_PLAN_APPROVAL:
+      category: "blocked_on_user"
+      actor: "MAIN_DEVICE"
+      notify_ntfy: true
+      description: "Agent selesai menyusun rencana implementasi/desain dan berhenti menunggu persetujuan eksplisit dari MAIN_DEVICE."
+    CODING:
+      category: "active"
+      actor: "AGENT_DEVICE"
+      description: "Agent mengimplementasikan perubahan kode pada workspace aktif menggunakan cache lokal /srv/ag/workspaces/pkg-cache."
+    TESTING:
+      category: "active"
+      actor: "AGENT_DEVICE"
+      description: "Agent menjalankan perintah lint/test/build yang didefinisikan pada ag-manifest.json."
+    PACKING:
+      category: "active"
+      actor: "AGENT_DEVICE"
+      description: "Agent menormalisasi kembali path absolut menjadi token {{WORKSPACE_ROOT}} & {{GEMINI_HOME}}, mengemas hasil ke /srv/ag/workspaces/outbox, dan menghitung SHA-256."
+    READY_FOR_PULL:
+      category: "blocked_on_user"
+      actor: "MAIN_DEVICE"
+      notify_ntfy: true
+      description: "Paket outbox terverifikasi dan siap diunduh/di-pull kembali oleh MAIN_DEVICE."
+    DONE:
+      category: "terminal"
+      actor: "MAIN_DEVICE"
+      description: "MAIN_DEVICE telah mengonfirmasi unduhan dan kecocokan SHA-256 paket outbox; workspace aktif dapat dibersihkan."
+    FAILED_INTEGRITY_HALT:
+      category: "terminal"
+      actor: "SYSTEM_OR_AGENT"
+      notify_ntfy: true
+      description: "Penghentian darurat akibat ketidakcocokan SHA-256, kebocoran path non-normalisasi, path traversal, atau pelanggaran kontrak keamanan."
+    SESSION_EXPIRED:
+      category: "paused_recoverable"
+      actor: "AGENT_DEVICE"
+      notify_ntfy: true
+      description: "Sesi autentikasi Chromium UX profile atau kredensial runtime agent kedaluwarsa; job dijeda hingga sesi diperbarui."
+
+  allowed_transitions:
+    QUEUED:
+      - "UNPACKING"
+      - "FAILED_INTEGRITY_HALT"
+    UNPACKING:
+      - "UX_DESIGNING"
+      - "WAITING_PLAN_APPROVAL"
+      - "CODING"
+      - "FAILED_INTEGRITY_HALT"
+    UX_DESIGNING:
+      - "WAITING_PLAN_APPROVAL"
+      - "SESSION_EXPIRED"
+      - "FAILED_INTEGRITY_HALT"
+    WAITING_PLAN_APPROVAL:
+      - "CODING"
+      - "UX_DESIGNING"
+      - "FAILED_INTEGRITY_HALT"
+    CODING:
+      - "TESTING"
+      - "WAITING_PLAN_APPROVAL"
+      - "SESSION_EXPIRED"
+      - "FAILED_INTEGRITY_HALT"
+    TESTING:
+      - "PACKING"
+      - "CODING"
+      - "FAILED_INTEGRITY_HALT"
+    PACKING:
+      - "READY_FOR_PULL"
+      - "FAILED_INTEGRITY_HALT"
+    READY_FOR_PULL:
+      - "DONE"
+      - "FAILED_INTEGRITY_HALT"
+    SESSION_EXPIRED:
+      - "UX_DESIGNING"
+      - "CODING"
+      - "FAILED_INTEGRITY_HALT"
+    DONE: []
+    FAILED_INTEGRITY_HALT: []
+
+# ------------------------------------------------------------------------------
+# 4. Role Perangkat, Pairing Token, & Mekanisme Heartbeat
+# ------------------------------------------------------------------------------
+device_management:
+  roles:
+    HUB_AGENT:
+      can_execute_jobs: true
+      has_personal_vault: true
+      hosts_control_plane: true
+      is_laptop_default: false
+      description: "Server utama ASUS K31AM-J (Control Plane + Personal Vault + Agent)."
+    LAPTOP_AGENT:
+      can_execute_jobs: true
+      has_personal_vault: false
+      hosts_control_plane: false
+      is_laptop_default: true
+      description: "Laptop bekas Debian 12 XFCE sebagai worker Agent murni tanpa Personal Vault."
+    MAIN_DEVICE:
+      can_execute_jobs: false
+      has_personal_vault: false
+      hosts_control_plane: false
+      is_laptop_default: false
+      description: "Perangkat pengendali (Win11 Tauri+CLI, Web UI, Android Tauri APK)."
+
+  pairing:
+    token_type: "pairing_token"
+    ttl_seconds: 900 # 15 menit (dikunci)
+    one_time_use: true
+    min_entropy_bytes: 32
+    storage_policy: "sha256_hash_only"
+    flow:
+      - "1. Operator/MAIN_DEVICE meminta pembuatan pairing_token di Hub untuk role target (LAPTOP_AGENT atau MAIN_DEVICE)."
+      - "2. Hub menyimpan SHA-256 hash token beserta expires_at (now + 15 menit)."
+      - "3. Perangkat baru memanggil POST /api/devices/pair sebelum TTL habis."
+      - "4. Hub menandai pairing_token sebagai terpakai (used_at) dan menerbitkan Bearer Token permanen khusus perangkat tersebut."
+
+  heartbeat:
+    interval_seconds: 30 # Dikunci setiap 30 detik
+    missed_threshold_count: 3
+    offline_timeout_seconds: 90 # 3x 30 detik tanpa heartbeat -> status perangkat otomatis OFFLINE
+    applies_to_roles:
+      - "HUB_AGENT"
+      - "LAPTOP_AGENT"
+      - "MAIN_DEVICE" # Opsional saat aplikasi klien sedang aktif terbuka
+    required_fields:
+      - "device_id"
+      - "status"       # ONLINE | BUSY | MAINTENANCE | SHUTTING_DOWN
+      - "tailscale_ip"
+      - "is_laptop"
+      - "battery_pct"  # Integer 0..100 wajib diisi jika is_laptop == true, null jika desktop/Hub
+
+# ------------------------------------------------------------------------------
+# 5. Spesifikasi REST API & Server-Sent Events (SSE)
+# ------------------------------------------------------------------------------
+api_spec:
+  server:
+    framework: "FastAPI"
+    port: 8765
+    bind_policy: "Tailscale interface & localhost (0.0.0.0:8765 dibatasi firewall UFW ke subnet Tailscale/LAN tepercaya)"
+    content_type_rest: "application/json"
+    content_type_sse: "text/event-stream"
+
+  authentication:
+    scheme: "Bearer"
+    header: "Authorization"
+    format: "Bearer <device_access_token>"
+    token_storage: "SHA-256 hash pada kolom devices.auth_token_hash"
+    sse_auth_note: >
+      Mendukung header Authorization: Bearer <token> (untuk Tauri/CLI/Agent/fetch-SSE).
+    unauthenticated_exceptions:
+      - "POST /api/devices/pair (menggunakan pairing_token berumur maks 15 menit di body request)"
+
+  endpoints:
+    devices:
+      base_path: "/api/devices"
+      operations:
+        - method: "GET"
+          path: "/api/devices"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Mengambil daftar seluruh perangkat, role, Tailscale IP, baterai laptop, status, dan last_heartbeat."
+        - method: "POST"
+          path: "/api/devices/heartbeat"
+          allowed_roles: ["HUB_AGENT", "LAPTOP_AGENT", "MAIN_DEVICE"]
+          description: "Endpoint pelaporan heartbeat periodik setiap 30 detik."
+        - method: "GET"
+          path: "/api/devices/{device_id}"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
+          description: "Mengambil detail satu perangkat terdaftar."
+        - method: "DELETE"
+          path: "/api/devices/{device_id}"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Mencabut akses (revoke) perangkat dari klaster."
+
+    devices_pair:
+      base_path: "/api/devices/pair"
+      operations:
+        - method: "POST"
+          path: "/api/devices/pair"
+          auth_required: false
+          description: "Menukarkan pairing_token (TTL 15 menit) + metadata perangkat menjadi device_id & Bearer Token."
+          request_fields: ["pairing_token", "name", "tailscale_ip", "is_laptop", "battery_pct"]
+          response_fields: ["device_id", "role", "access_token", "heartbeat_interval_seconds"]
+        - method: "POST"
+          path: "/api/devices/pair/token"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Menerbitkan pairing_token sekali pakai baru dengan TTL 900 detik (15 menit)."
+          request_fields: ["intended_role", "device_label"]
+          response_fields: ["pairing_token", "intended_role", "expires_at", "ttl_seconds"]
+
+    jobs:
+      base_path: "/api/jobs"
+      operations:
+        - method: "GET"
+          path: "/api/jobs"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
+          description: "Daftar job dengan filter state dan target_device_id."
+        - method: "POST"
+          path: "/api/jobs"
+          allowed_roles: ["MAIN_DEVICE"]
+          description: "Mendaftarkan job baru beserta ag-manifest.json, arsip inbox, dan target_device_id."
+        - method: "GET"
+          path: "/api/jobs/events"
+          transport: "SSE"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
+          description: "Stream SSE real-time untuk transisi state job, antrean baru, dan log baris demi baris."
+        - method: "GET"
+          path: "/api/jobs/{job_id}"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
+          description: "Detail lengkap status job, manifest, plan_summary, dan checksum."
+        - method: "POST"
+          path: "/api/jobs/{job_id}/transition"
+          allowed_roles: ["HUB_AGENT", "LAPTOP_AGENT"]
+          description: "Mutasi state job oleh Agent eksekutor sesuai allowed_transitions pada kontrak."
+        - method: "POST"
+          path: "/api/jobs/{job_id}/approve"
+          allowed_roles: ["MAIN_DEVICE"]
+          description: "Menyetujui atau meminta revisi rencana pada saat job berada di state WAITING_PLAN_APPROVAL."
+        - method: "GET"
+          path: "/api/jobs/{job_id}/artifact"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
+          description: "Mengunduh arsip inbox (oleh Agent) atau arsip outbox saat READY_FOR_PULL (oleh MAIN_DEVICE)."
+        - method: "POST"
+          path: "/api/jobs/{job_id}/ack-pull"
+          allowed_roles: ["MAIN_DEVICE"]
+          description: "Konfirmasi integritas SHA-256 setelah pull berhasil; memindahkan state READY_FOR_PULL -> DONE."
+
+    system_metrics:
+      base_path: "/api/system/metrics"
+      operations:
+        - method: "GET"
+          path: "/api/system/metrics"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          supports_sse: true # Mengembalikan SSE stream bila header Accept: text/event-stream dikirim
+          description: >
+            Mengambil telemetri CPU, RAM, suhu, kapasitas SSD (/srv/ag, /srv/ag/ssd-state),
+            kapasitas Personal Vault (/srv/ag/personal di Hub), serta ringkasan baterai node laptop.
+
+    network_wifi:
+      base_path: "/api/network/wifi"
+      operations:
+        - method: "GET"
+          path: "/api/network/wifi"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Melihat SSID aktif, kualitas sinyal, IP lokal, dan hasil scan Wi-Fi pada Hub atau target node."
+        - method: "POST"
+          path: "/api/network/wifi"
+          allowed_roles: ["MAIN_DEVICE"]
+          description: "Mengganti atau menghubungkan profil Wi-Fi melalui NetworkManager (nmcli) secara aman."
+
+    power_hold:
+      base_path: "/api/power/hold"
+      operations:
+        - method: "GET"
+          path: "/api/power/hold"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
+          description: "Memeriksa status kunci penahan daya (power_hold) aktif beserta waktu kedaluwarsanya."
+        - method: "POST"
+          path: "/api/power/hold"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Mengaktifkan atau melepas flag power_hold untuk mencegah sleep/shutdown selama sinkronisasi atau job berjalan."
+          request_fields: ["enabled", "reason", "ttl_minutes", "target_device_id"]
+
+    power_shutdown:
+      base_path: "/api/power/shutdown"
+      operations:
+        - method: "POST"
+          path: "/api/power/shutdown"
+          allowed_roles: ["MAIN_DEVICE"]
+          description: >
+            Memicu graceful shutdown pada HUB_AGENT atau LAPTOP_AGENT tertentu.
+            Ditolak otomatis (HTTP 409) bila power_hold aktif atau ada job sedang berjalan kecuali force=true.
+          request_fields: ["target_device_id", "force", "delay_seconds"]
+
+# ------------------------------------------------------------------------------
+# 6. Spesifikasi Notifikasi Push ntfy.sh
+# ------------------------------------------------------------------------------
+notifications:
+  ntfy:
+    default_server: "https://ntfy.sh"
+    topic_policy:
+      min_length: 24
+      max_length: 64
+      pattern: "^[A-Za-z0-9_-]{24,64}$"
+      entropy_requirement: "Wajib dihasilkan dari CSPRNG (acak kriptografis), dilarang memakai kata kamus/nama user/hostname."
+
+    security_guardrails:
+      allow_secrets_or_tokens: false
+      allow_source_code_snippets: false
+      allow_file_paths_or_vault_names: false
+      allow_raw_stack_traces: false
+      allow_internal_ips: false
+      max_message_length: 280
+      enforcement: >
+        Outbound notifier WAJIB menggunakan template statis berbasis kode event
+        dan menolak pengiriman apabila terdeteksi pola token, path (/srv/..., C:\...),
+        blok kode (```), atau variabel lingkungan.
+
+    trigger_events:
+      - event: "JOB_WAITING_PLAN_APPROVAL"
+        priority: 4 # high
+        tags: ["clipboard", "hourglass"]
+      - event: "JOB_READY_FOR_PULL"
+        priority: 3 # default
+        tags: ["package", "white_check_mark"]
+      - event: "JOB_FAILED_INTEGRITY_HALT"
+        priority: 5 # urgent / max
+        tags: ["rotating_light", "octagonal_sign"]
+      - event: "JOB_SESSION_EXPIRED"
+        priority: 4 # high
+        tags: ["key", "warning"]
+      - event: "DEVICE_LOW_BATTERY"
+        priority: 4 # high
+        tags: ["battery", "warning"]
+      - event: "DEVICE_OFFLINE_UNEXPECTED"
+        priority: 4 # high
+        tags: ["electric_plug", "x"]
+
+    payload_schema:
+      type: "object"
+      required:
+        - "topic"
+        - "title"
+        - "message"
+        - "priority"
+        - "tags"
+      properties:
+        topic:
+          type: "string"
+          minLength: 24
+          pattern: "^[A-Za-z0-9_-]{24,64}$"
+        title:
+          type: "string"
+          maxLength: 80
+          example: "[AG-Hub] Persetujuan Plan Diperlukan"
+        message:
+          type: "string"
+          maxLength: 280
+          description: "Hanya boleh memuat ID job publik, alias node, dan status state machine."
+          example: "Job job_01J9XYZ pada node laptop-thinkpad-01 berada di status WAITING_PLAN_APPROVAL."
+        priority:
+          type: "integer"
+          enum: [1, 2, 3, 4, 5]
+        tags:
+          type: "array"
+          items:
+            type: "string"

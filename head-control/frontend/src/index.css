@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Head Control — Precision Ops Design Tokens (Google Stitch Light & Dark)
+   ========================================================================== */
+:root {
+  --c-surface: #F8FAFC;
+  --c-on-surface: #0F172A;
+  --c-surface-elevated: #FFFFFF;
+  --c-on-surface-elevated: #0F172A;
+  --c-surface-subtle: #F8FAFC;
+  --c-on-surface-subtle: #334155;
+  --c-surface-hover: #F1F5F9;
+  --c-on-surface-hover: #0F172A;
+  --c-surface-terminal: #F8FAFC;
+  --c-on-surface-terminal: #0F172A;
+  --c-on-surface-muted: #64748B;
+  --c-border-subtle: #E2E8F0;
+  --c-border-strong: #CBD5E1;
+
+  --c-primary: #2563EB;
+  --c-on-primary: #FFFFFF;
+  --c-primary-container: #DBEAFE;
+  --c-on-primary-container: #1E40AF;
+
+  --c-healthy: #10B981;
+  --c-on-healthy: #022C22;
+  --c-healthy-container: #D1FAE5;
+  --c-on-healthy-container: #065F46;
+
+  --c-warning: #F59E0B;
+  --c-on-warning: #2A1700;
+  --c-warning-container: #FEF3C7;
+  --c-on-warning-container: #92400E;
+
+  --c-halt: #EF4444;
+  --c-on-halt: #FFFFFF;
+  --c-halt-container: #FEE2E2;
+  --c-on-halt-container: #991B1B;
+}
+
+html.dark {
+  --c-surface: #0F1115;
+  --c-on-surface: #F1F5F9;
+  --c-surface-elevated: #161A22;
+  --c-on-surface-elevated: #F1F5F9;
+  --c-surface-subtle: #12151B;
+  --c-on-surface-subtle: #CBD5E1;
+  --c-surface-hover: #1D222C;
+  --c-on-surface-hover: #F8FAFC;
+  --c-surface-terminal: #0A0C10;
+  --c-on-surface-terminal: #E2E8F0;
+  --c-on-surface-muted: #94A3B8;
+  --c-border-subtle: #262C36;
+  --c-border-strong: #363F4D;
+
+  --c-primary: #3B82F6;
+  --c-on-primary: #090D16;
+  --c-primary-container: #162A4A;
+  --c-on-primary-container: #93C5FD;
+
+  --c-healthy: #10B981;
+  --c-on-healthy: #022C22;
+  --c-healthy-container: #0B2920;
+  --c-on-healthy-container: #4EDEA3;
+
+  --c-warning: #F59E0B;
+  --c-on-warning: #2A1700;
+  --c-warning-container: #2B1D07;
+  --c-on-warning-container: #FBBF24;
+
+  --c-halt: #EF4444;
+  --c-on-halt: #FFFFFF;
+  --c-halt-container: #2E1013;
+  --c-on-halt-container: #FCA5A5;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}

@@ -1,0 +1,26 @@
+[Unit]
+Description=Personal Vault FileBrowser (Tailscale-Only Non-Root Service)
+After=network-online.target tailscaled.service
+Wants=network-online.target tailscaled.service
+ConditionPathIsMountPoint=/srv/ag/personal
+
+[Service]
+Type=simple
+User=ag-vault
+Group=ag-vault
+WorkingDirectory=/var/lib/ag-filebrowser
+ExecStart=/opt/ag/bin/run_filebrowser_tailscale.sh
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/ag/personal /var/lib/ag-filebrowser
+InaccessiblePaths=/srv/ag/workspaces /srv/ag/ssd-state
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ag-filebrowser
+
+[Install]
+WantedBy=multi-user.target

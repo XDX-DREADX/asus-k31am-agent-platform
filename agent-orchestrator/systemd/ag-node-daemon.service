@@ -1,0 +1,27 @@
+[Unit]
+Description=Antigravity Node Agent Daemon (HUB_AGENT & LAPTOP_AGENT on X11 DISPLAY=:0)
+After=network-online.target lightdm.service tailscaled.service
+Wants=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=ag-agent
+Group=ag-agent
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/ag-agent/.Xauthority
+EnvironmentFile=-/etc/ag/ag.env
+ExecStart=/opt/ag/orchestrator/.venv/bin/ag-node-daemon
+Restart=always
+RestartSec=5
+# NoNewPrivileges=false agar user non-root ag-agent dapat menjalankan sudoers minimal
+# (/usr/bin/nmcli dan /usr/bin/systemctl poweroff) sesuai kontrak keamanan.
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/srv/ag/workspaces /srv/ag/ssd-state /home/ag-agent/.gemini
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ag-node-daemon
+
+[Install]
+WantedBy=graphical.target
