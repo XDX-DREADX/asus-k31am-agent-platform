@@ -38,7 +38,7 @@ export const App: React.FC = () => {
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
-    return saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'light';
+    return saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'auto';
   });
 
   const [activeNav, setActiveNav] = useState<NavSection>('queue');
@@ -55,6 +55,19 @@ export const App: React.FC = () => {
   useEffect(() => {
     applyDomTheme(themeMode);
     localStorage.setItem(THEME_STORAGE_KEY, themeMode);
+
+    if (themeMode !== 'auto' || typeof window === 'undefined' || !window.matchMedia) {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSchemeChange = () => {
+      applyDomTheme('auto');
+    };
+    mediaQuery.addEventListener('change', handleSchemeChange);
+    return () => {
+      mediaQuery.removeEventListener('change', handleSchemeChange);
+    };
   }, [themeMode]);
 
   const cycleTheme = () => {

@@ -20,7 +20,9 @@ NoNewPrivileges=false
 PrivateTmp=true
 ProtectSystem=full
 ReadWritePaths=/srv/ag/workspaces /srv/ag/ssd-state
-InaccessiblePaths=/srv/ag/personal
+# Read-only ke /srv/ag/personal agar detect_personal_vault_storage() dapat membaca
+# status mount & kapasitas disk tanpa hak tulis (prefix '-' aman bila belum ter-mount).
+ReadOnlyPaths=-/srv/ag/personal
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=k31-headcontrol

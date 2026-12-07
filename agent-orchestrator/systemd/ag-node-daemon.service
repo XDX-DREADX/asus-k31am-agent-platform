@@ -19,6 +19,9 @@ NoNewPrivileges=false
 PrivateTmp=true
 ProtectSystem=full
 ReadWritePaths=/srv/ag/workspaces /srv/ag/ssd-state /home/ag-agent/.gemini
+# Isolasi penuh proses Antigravity Agent dari Personal Vault pada HUB_AGENT
+# (prefix '-' mencegah error 226/NAMESPACE pada LAPTOP_AGENT yang tanpa /srv/ag/personal).
+InaccessiblePaths=-/srv/ag/personal
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=ag-node-daemon

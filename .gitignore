@@ -67,6 +67,7 @@ npm-debug.log*
 pnpm-debug.log*
 yarn-error.log*
 .vite/
+*.tsbuildinfo
 
 # 7. Rust, Flutter/Dart, Tauri Desktop (Windows 11) & Tauri Android APK
 target/
