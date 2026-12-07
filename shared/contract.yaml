@@ -355,6 +355,10 @@ api_spec:
           path: "/api/devices/{device_id}"
           allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
           description: "Mengambil detail satu perangkat terdaftar."
+        - method: "GET"
+          path: "/api/devices/{device_id}/remote-session"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Menerbitkan token sesi WebSocket jangka pendek (TTL 300s) dan metadata koneksi Remote Desktop (noVNC/RDP/RustDesk)."
         - method: "DELETE"
           path: "/api/devices/{device_id}"
           allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]

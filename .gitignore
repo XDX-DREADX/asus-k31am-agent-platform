@@ -71,6 +71,7 @@ yarn-error.log*
 
 # 7. Rust, Flutter/Dart, Tauri Desktop (Windows 11) & Tauri Android APK
 target/
+head-control/releases/
 .dart_tool/
 gen/android/app/build/
 *.apk

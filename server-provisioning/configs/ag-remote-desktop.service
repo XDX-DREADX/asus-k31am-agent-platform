@@ -1,0 +1,26 @@
+[Unit]
+Description=Antigravity Remote Desktop (x11vnc + websockify noVNC on DISPLAY=:0)
+After=lightdm.service tailscaled.service network-online.target
+Wants=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=ag-agent
+Group=ag-agent
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/ag-agent/.Xauthority
+EnvironmentFile=-/etc/ag/ag.env
+ExecStart=/opt/ag/bin/run_remote_desktop.sh
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadOnlyPaths=-/etc/ag
+InaccessiblePaths=-/srv/ag/personal
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ag-remote-desktop
+
+[Install]
+WantedBy=graphical.target

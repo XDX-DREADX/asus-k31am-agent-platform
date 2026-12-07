@@ -43,6 +43,22 @@ param(
     [string]$VaultUser = "ag-vault",
 
     [Parameter(Mandatory = $false)]
+    [ValidateSet("novnc", "rdp", "rustdesk")]
+    [string]$RemoteProtocol = "novnc",
+
+    [Parameter(Mandatory = $false)]
+    [int]$NoVncPort = 6080,
+
+    [Parameter(Mandatory = $false)]
+    [int]$TightVncPort = 5900,
+
+    [Parameter(Mandatory = $false)]
+    [string]$RustDeskId = "",
+
+    [Parameter(Mandatory = $false)]
+    [switch]$SkipRemoteDesktop,
+
+    [Parameter(Mandatory = $false)]
     [switch]$DryRun
 )
 
@@ -176,8 +192,28 @@ if (-not $DryRun) {
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_SSD_STATE_ROOT" -Value $ssdRoot
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_CHROMIUM_UX_PROFILE_PATH" -Value (Join-Path $ssdRoot "chromium-ux-profile")
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_SQLITE_DB_PATH" -Value (Join-Path $ssdRoot "hub.db")
+    Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_REMOTE_PROTOCOL" -Value $RemoteProtocol
+    Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_REMOTE_PORT" -Value "$NoVncPort"
+    if ($RustDeskId) {
+        Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_RUSTDESK_ID" -Value $RustDeskId
+    }
     if ($tsIp) {
         Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_TAILSCALE_IP" -Value $tsIp
+        Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_REMOTE_DESKTOP_URL" -Value "ws://${tsIp}:${NoVncPort}/websockify"
+    }
+
+    if (-not $SkipRemoteDesktop) {
+        $wsRunnerPath = Join-Path $binDir "run_windows_websockify.ps1"
+        $bindHost = if ($tsIp) { $tsIp } else { "0.0.0.0" }
+        $wsScriptContent = @"
+#Requires -Version 5.1
+`$ErrorActionPreference = 'Stop'
+if (Get-Service -Name 'tvnserver' -ErrorAction SilentlyContinue) {
+    Start-Service -Name 'tvnserver' -ErrorAction SilentlyContinue
+}
+& "$pythonExe" -m websockify ${bindHost}:${NoVncPort} 127.0.0.1:${TightVncPort}
+"@
+        Set-Content -LiteralPath $wsRunnerPath -Value $wsScriptContent -Encoding ASCII
     }
 }
 
@@ -238,7 +274,10 @@ if (-not $DryRun -and (Get-Command New-NetFirewallRule -ErrorAction SilentlyCont
     $fwSpecs = @(
         @{ Name = "AG-Agent-Daemon-8766"; Port = 8766; Enabled = $hasAgent },
         @{ Name = "AG-Head-Control-Hub-8765"; Port = 8765; Enabled = $hasHub },
-        @{ Name = "AG-Personal-Vault-SMB-445"; Port = 445; Enabled = $hasVault }
+        @{ Name = "AG-Personal-Vault-SMB-445"; Port = 445; Enabled = $hasVault },
+        @{ Name = "AG-Remote-noVNC-6080"; Port = $NoVncPort; Enabled = (-not $SkipRemoteDesktop) },
+        @{ Name = "AG-Remote-RDP-3389"; Port = 3389; Enabled = (-not $SkipRemoteDesktop) },
+        @{ Name = "AG-Remote-RustDesk-21118"; Port = 21118; Enabled = (-not $SkipRemoteDesktop) }
     )
     foreach ($fw in $fwSpecs) {
         if (-not $fw.Enabled) { continue }
@@ -259,6 +298,9 @@ if ($hasAgent) {
     $tasksPlanned += "AG-Node-Daemon"
     $tasksPlanned += "AG-UX-Healthcheck"
     $tasksPlanned += "AG-Safe-Shutdown-Gate"
+}
+if (-not $SkipRemoteDesktop) {
+    $tasksPlanned += "AG-Remote-Desktop"
 }
 if ($hasHub) {
     $tasksPlanned += "AG-Head-Control-Hub"
@@ -285,6 +327,13 @@ if ($DryRun) {
         $trgGate = New-ScheduledTaskTrigger -Daily -At "19:00"
         $trgGate.Repetition = (New-ScheduledTaskTrigger -Once -At "19:00" -RepetitionInterval (New-TimeSpan -Minutes 2) -RepetitionDuration (New-TimeSpan -Hours 11)).Repetition
         Register-ScheduledTask -TaskName "AG-Safe-Shutdown-Gate" -Action $actGate -Trigger $trgGate -Principal $principal -Settings $settings -Force | Out-Null
+    }
+
+    if (-not $SkipRemoteDesktop) {
+        $wsRunnerPath = Join-Path $binDir "run_windows_websockify.ps1"
+        $actRd = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$wsRunnerPath`""
+        $trgRd = New-ScheduledTaskTrigger -AtLogOn -User $AgentUser
+        Register-ScheduledTask -TaskName "AG-Remote-Desktop" -Action $actRd -Trigger $trgRd -Principal $principal -Settings $settings -Force | Out-Null
     }
 
     if ($hasHub) {

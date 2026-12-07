@@ -1,8 +1,8 @@
 # ==============================================================================
-# build-web.ps1 -- Build Static Web Frontend (`dist/`) dari Windows 11
+# build-web.ps1 -- Build & Verify Static Website Bundle (head-control/frontend/dist/)
 # ==============================================================================
 $ErrorActionPreference = "Stop"
-$FrontendDir = Resolve-Path (Join-Path $PSScriptRoot "..\frontend")
+$FrontendDir = (Resolve-Path (Join-Path $PSScriptRoot "..\frontend")).Path
 
 Write-Host "[build-web] Building static Web bundle in $FrontendDir..."
 Push-Location $FrontendDir
@@ -13,7 +13,12 @@ try {
     }
     npm run build
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    Write-Host "[build-web] Done! Static site generated at $FrontendDir\dist"
+
+    $indexHtml = Join-Path $FrontendDir "dist\index.html"
+    if (-not (Test-Path -LiteralPath $indexHtml)) {
+        throw "Build frontend selesai tetapi dist\index.html tidak ditemukan."
+    }
+    Write-Host "[build-web] Done! Website static bundle siap disajikan FastAPI di $FrontendDir\dist"
 } finally {
     Pop-Location
 }

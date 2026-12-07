@@ -134,6 +134,10 @@ class NodeAgentState:
             "role": self.config.device_role,
             "os_type": self.config.os_type,
             "tailscale_ip": self.config.tailscale_ip,
+            "remote_protocol": self.config.remote_protocol,
+            "remote_port": self.config.remote_port,
+            "remote_desktop_url": self.config.remote_desktop_url or None,
+            "rustdesk_id": self.config.rustdesk_id or None,
             "status": status_now,  # "IDLE" | "BUSY"
             "db_status": db_status,  # "ONLINE" | "BUSY" | "SHUTTING_DOWN"
             "active_job_id": active_job,

@@ -26,6 +26,13 @@ CREATE TABLE IF NOT EXISTS devices (
                            os_type IN ('linux', 'windows')
                        ),
     tailscale_ip       TEXT,
+    remote_desktop_url TEXT,
+    remote_protocol    TEXT NOT NULL DEFAULT 'novnc' CHECK (
+                           remote_protocol IN ('novnc', 'rdp', 'rustdesk')
+                       ),
+    remote_port        INTEGER NOT NULL DEFAULT 6080 CHECK (
+                           remote_port BETWEEN 1 AND 65535
+                       ),
     is_laptop          INTEGER NOT NULL DEFAULT 0 CHECK (is_laptop IN (0, 1)),
     battery_pct        INTEGER CHECK (
                            battery_pct IS NULL

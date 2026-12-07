@@ -5,6 +5,7 @@ import type {
   OutboxArtifact,
   PairingTokenResponse,
   PowerGatesStatus,
+  RemoteSessionInfo,
   SystemSnapshot,
   TranscriptEntry,
   WifiNetworkItem,
@@ -120,6 +121,10 @@ export class HubApiClient {
 
   async revokeDevice(deviceId: string): Promise<{ revoked: boolean }> {
     return this.request(`/api/devices/${encodeURIComponent(deviceId)}`, { method: 'DELETE' });
+  }
+
+  async issueRemoteSession(deviceId: string): Promise<RemoteSessionInfo> {
+    return this.request(`/api/devices/${encodeURIComponent(deviceId)}/remote-session`);
   }
 
   async issuePairingToken(

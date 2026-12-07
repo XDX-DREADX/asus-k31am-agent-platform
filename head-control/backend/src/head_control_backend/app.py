@@ -75,6 +75,10 @@ class ClaimPairRequest(BaseModel):
     tailscale_ip: str | None = Field(default=None, max_length=64)
     is_laptop: bool = False
     battery_pct: int | None = Field(default=None, ge=0, le=100)
+    remote_desktop_url: str | None = Field(default=None, max_length=256)
+    remote_protocol: str = Field(default="novnc", pattern="^(novnc|rdp|rustdesk)$")
+    remote_port: int = Field(default=6080, ge=1, le=65535)
+    rustdesk_id: str | None = Field(default=None, max_length=64)
 
 
 class HeartbeatRequest(BaseModel):
@@ -89,6 +93,10 @@ class HeartbeatRequest(BaseModel):
     battery: dict[str, Any] | None = None
     metrics: dict[str, Any] | None = None
     ux_session: dict[str, Any] | None = None
+    remote_desktop_url: str | None = Field(default=None, max_length=256)
+    remote_protocol: str | None = Field(default=None, pattern="^(novnc|rdp|rustdesk)$")
+    remote_port: int | None = Field(default=None, ge=1, le=65535)
+    rustdesk_id: str | None = Field(default=None, max_length=64)
 
 
 class CreateJobJsonRequest(BaseModel):
@@ -190,6 +198,7 @@ def create_app(
     app.state.events = event_bus
     app.state.subprocess_runner = subprocess_runner
     app.state.http_opener = http_opener
+    app.state.remote_sessions = {}
 
     # Pastikan skema terinisialisasi walau dipakai tanpa lifespan context di unit test sederhana
     database.initialize()
@@ -222,6 +231,7 @@ def create_app(
         d["telemetry"] = caps.get("telemetry", {})
         d["ux_session"] = caps.get("ux_session", {})
         d["active_job_id"] = caps.get("active_job_id")
+        d["rustdesk_id"] = caps.get("rustdesk_id")
         return d
 
     def _serialize_job_row(row: Any) -> dict[str, Any]:
@@ -332,6 +342,135 @@ def create_app(
             raise HTTPException(status_code=404, detail="Device not found.")
         return _serialize_device_row(row)
 
+    @app.get("/api/devices/{device_id}/remote-session")
+    def issue_remote_desktop_session(
+        device_id: str,
+        caller: dict[str, Any] = Depends(require_roles("MAIN_DEVICE", "HUB_AGENT")),
+        db: HubDatabase = Depends(get_db),
+    ) -> dict[str, Any]:
+        """
+        Menerbitkan token sesi WebSocket jangka pendek (TTL 300s) untuk koneksi
+        Remote Desktop (noVNC / RDP / RustDesk) pada perangkat target.
+        """
+        with db.connect() as conn:
+            row = conn.execute("SELECT * FROM devices WHERE device_id = ?", (device_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Device not found.")
+        dev = _serialize_device_row(row)
+        if dev["role"] == "MAIN_DEVICE":
+            raise HTTPException(status_code=400, detail="Remote Desktop only applies to Agent/Hub nodes.")
+
+        now_dt = dt.datetime.now(dt.timezone.utc)
+        ttl_seconds = 300
+        exp_dt = now_dt + dt.timedelta(seconds=ttl_seconds)
+        expires_iso = exp_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        session_token = f"rds_{secrets.token_urlsafe(24)}"
+
+        # Bersihkan sesi kedaluwarsa di memory
+        now_ts = now_dt.timestamp()
+        sessions: dict[str, dict[str, Any]] = app.state.remote_sessions
+        for k in [sk for sk, sv in sessions.items() if float(sv.get("exp_ts", 0)) < now_ts]:
+            sessions.pop(k, None)
+
+        target_ip = dev.get("tailscale_ip") or ("127.0.0.1" if device_id == cfg.hub_device_id else "")
+        remote_port = int(dev.get("remote_port") or 6080)
+        remote_protocol = str(dev.get("remote_protocol") or "novnc")
+        direct_ws = dev.get("remote_desktop_url") or (
+            f"ws://{target_ip}:{remote_port}/websockify" if target_ip else None
+        )
+
+        sessions[session_token] = {
+            "device_id": device_id,
+            "issued_by": caller["device_id"],
+            "target_ws_url": direct_ws,
+            "target_host": target_ip or "127.0.0.1",
+            "vnc_tcp_port": 5900,
+            "exp_ts": exp_dt.timestamp(),
+            "expires_at": expires_iso,
+        }
+
+        return {
+            "device_id": device_id,
+            "device_name": dev["name"],
+            "os_type": dev.get("os_type", "linux"),
+            "tailscale_ip": target_ip,
+            "remote_protocol": remote_protocol,
+            "remote_port": remote_port,
+            "remote_desktop_url": direct_ws,
+            "hub_proxy_ws_path": f"/ws/remote/{device_id}?session_token={session_token}",
+            "session_token": session_token,
+            "ttl_seconds": ttl_seconds,
+            "expires_at": expires_iso,
+            "rdp_address": f"{target_ip}:3389" if (target_ip and dev.get("os_type") == "windows") else None,
+            "rustdesk_id": dev.get("rustdesk_id") or target_ip,
+        }
+
+    @app.websocket("/ws/remote/{device_id}")
+    async def websocket_remote_desktop_proxy(websocket: WebSocket, device_id: str) -> None:
+        session_token = websocket.query_params.get("session_token", "").strip()
+        sessions: dict[str, dict[str, Any]] = app.state.remote_sessions
+        sess = sessions.get(session_token)
+        now_ts = dt.datetime.now(dt.timezone.utc).timestamp()
+
+        if not sess or sess.get("device_id") != device_id or float(sess.get("exp_ts", 0)) < now_ts:
+            await websocket.close(code=4401)
+            return
+
+        await websocket.accept()
+        upstream_ws_url = sess.get("target_ws_url")
+        target_host = str(sess.get("target_host") or "127.0.0.1")
+        vnc_port = int(sess.get("vnc_tcp_port") or 5900)
+
+        # Prioritas 1: Bridge WebSocket ke websockify node via `websockets`
+        if upstream_ws_url:
+            try:
+                import websockets  # type: ignore[import-untyped]
+
+                async with websockets.connect(upstream_ws_url, open_timeout=5, subprotocols=["binary"]) as upstream:  # type: ignore[arg-type]
+                    async def _c2u() -> None:
+                        while True:
+                            msg = await websocket.receive_bytes()
+                            await upstream.send(msg)
+
+                    async def _u2c() -> None:
+                        async for raw in upstream:
+                            if isinstance(raw, (bytes, bytearray)):
+                                await websocket.send_bytes(bytes(raw))
+                            else:
+                                await websocket.send_text(str(raw))
+
+                    await asyncio.gather(_c2u(), _u2c())
+                    return
+            except (OSError, WebSocketDisconnect, Exception):
+                pass
+
+        # Fallback: Bridge TCP RFB langsung ke port 5900 jika node menjalankan VNC server lokal
+        try:
+            reader, writer = await asyncio.wait_for(asyncio.open_connection(target_host, vnc_port), timeout=4.0)
+        except (OSError, asyncio.TimeoutError):
+            await websocket.close(code=1013)
+            return
+
+        async def _ws_to_tcp() -> None:
+            while True:
+                data = await websocket.receive_bytes()
+                writer.write(data)
+                await writer.drain()
+
+        async def _tcp_to_ws() -> None:
+            while True:
+                chunk = await reader.read(65536)
+                if not chunk:
+                    break
+                await websocket.send_bytes(chunk)
+
+        try:
+            await asyncio.gather(_ws_to_tcp(), _tcp_to_ws())
+        except WebSocketDisconnect:
+            pass
+        finally:
+            writer.close()
+
     @app.delete("/api/devices/{device_id}")
     def revoke_device(
         device_id: str,
@@ -377,6 +516,7 @@ def create_app(
             "battery": payload.battery,
             "telemetry": payload.metrics or {},
             "ux_session": payload.ux_session or {},
+            "rustdesk_id": payload.rustdesk_id,
         }
         now_iso = utc_now_iso()
         bat_pct = payload.battery_pct if payload.is_laptop else None
@@ -388,6 +528,9 @@ def create_app(
                    SET status = ?,
                        os_type = COALESCE(?, os_type),
                        tailscale_ip = COALESCE(?, tailscale_ip),
+                       remote_desktop_url = COALESCE(?, remote_desktop_url),
+                       remote_protocol = COALESCE(?, remote_protocol),
+                       remote_port = COALESCE(?, remote_port),
                        is_laptop = ?,
                        battery_pct = ?,
                        last_heartbeat = ?,
@@ -398,6 +541,9 @@ def create_app(
                     db_status,
                     payload.os_type,
                     payload.tailscale_ip,
+                    payload.remote_desktop_url,
+                    payload.remote_protocol,
+                    payload.remote_port,
                     1 if payload.is_laptop else 0,
                     bat_pct,
                     now_iso,
@@ -541,10 +687,12 @@ def create_app(
             conn.execute(
                 """
                 INSERT INTO devices (
-                    device_id, name, role, os_type, tailscale_ip, is_laptop, battery_pct,
+                    device_id, name, role, os_type, tailscale_ip,
+                    remote_desktop_url, remote_protocol, remote_port,
+                    is_laptop, battery_pct,
                     status, last_heartbeat, auth_token_hash, capabilities_json
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'ONLINE', ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ONLINE', ?, ?, ?)
                 """,
                 (
                     new_device_id,
@@ -552,11 +700,14 @@ def create_app(
                     role,
                     req_body.os_type,
                     req_body.tailscale_ip,
+                    req_body.remote_desktop_url,
+                    req_body.remote_protocol,
+                    req_body.remote_port,
                     is_laptop_val,
                     bat_val,
                     now_iso,
                     sha256_hex(issued_access_token),
-                    json.dumps({"worker_state": "IDLE"}),
+                    json.dumps({"worker_state": "IDLE", "rustdesk_id": req_body.rustdesk_id}),
                 ),
             )
             conn.execute(

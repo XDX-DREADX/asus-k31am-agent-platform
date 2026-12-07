@@ -2,7 +2,7 @@ export type DeviceRole = 'HUB_AGENT' | 'LAPTOP_AGENT' | 'MAIN_DEVICE';
 export type DeviceDbStatus = 'ONLINE' | 'BUSY' | 'OFFLINE' | 'MAINTENANCE' | 'SHUTTING_DOWN';
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
-export type NavSection = 'queue' | 'devices' | 'plan' | 'system' | 'network' | 'power';
+export type NavSection = 'queue' | 'devices' | 'remote' | 'plan' | 'system' | 'network' | 'power';
 
 export interface DeviceItem {
   device_id: string;
@@ -10,6 +10,10 @@ export interface DeviceItem {
   role: DeviceRole;
   os_type?: 'linux' | 'windows';
   tailscale_ip: string | null;
+  remote_desktop_url?: string | null;
+  remote_protocol?: 'novnc' | 'rdp' | 'rustdesk';
+  remote_port?: number;
+  rustdesk_id?: string | null;
   is_laptop: boolean;
   battery_pct: number | null;
   status: DeviceDbStatus;
@@ -208,6 +212,22 @@ export interface SystemSnapshot {
   }>;
   power: PowerGatesStatus;
   timestamp: string;
+}
+
+export interface RemoteSessionInfo {
+  device_id: string;
+  device_name: string;
+  os_type: 'linux' | 'windows';
+  tailscale_ip: string | null;
+  remote_protocol: 'novnc' | 'rdp' | 'rustdesk';
+  remote_port: number;
+  remote_desktop_url: string | null;
+  hub_proxy_ws_path: string;
+  session_token: string;
+  ttl_seconds: number;
+  expires_at: string;
+  rdp_address: string | null;
+  rustdesk_id: string | null;
 }
 
 export interface WifiNetworkItem {

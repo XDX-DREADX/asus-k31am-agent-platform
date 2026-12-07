@@ -76,6 +76,14 @@ class HubClient:
             "tailscale_ip": self.config.tailscale_ip,
             "is_laptop": self.config.is_laptop,
             "battery_pct": battery_pct if self.config.is_laptop else None,
+            "remote_protocol": self.config.remote_protocol,
+            "remote_port": self.config.remote_port,
+            "remote_desktop_url": self.config.remote_desktop_url or (
+                f"ws://{self.config.tailscale_ip}:{self.config.remote_port}/websockify"
+                if self.config.tailscale_ip
+                else None
+            ),
+            "rustdesk_id": self.config.rustdesk_id or None,
         }
         resp = self._request_json(
             method="POST",

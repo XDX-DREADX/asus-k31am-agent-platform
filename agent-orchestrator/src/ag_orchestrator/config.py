@@ -87,6 +87,11 @@ class NodeConfig:
     ntfy_server: str = "https://ntfy.sh"
     ntfy_topic: str = ""
 
+    remote_protocol: str = "novnc"
+    remote_port: int = 6080
+    remote_desktop_url: str = ""
+    rustdesk_id: str = ""
+
     @property
     def runtime_dir(self) -> Path:
         return self.ssd_state_root / "runtime"
@@ -172,6 +177,10 @@ class NodeConfig:
             ntfy_enabled=_bool("AG_NTFY_ENABLED", True),
             ntfy_server=merged.get("AG_NTFY_SERVER", "https://ntfy.sh").rstrip("/"),
             ntfy_topic=merged.get("AG_NTFY_TOPIC", ""),
+            remote_protocol=merged.get("AG_REMOTE_PROTOCOL", "novnc"),
+            remote_port=int(merged.get("AG_REMOTE_PORT", "6080")),
+            remote_desktop_url=merged.get("AG_REMOTE_DESKTOP_URL", ""),
+            rustdesk_id=merged.get("AG_RUSTDESK_ID", ""),
         )
 
         # Muat kredensial hasil pairing sebelumnya bila tersedia

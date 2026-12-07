@@ -53,6 +53,18 @@ class HubDatabase:
                 conn.execute(
                     "ALTER TABLE devices ADD COLUMN os_type TEXT NOT NULL DEFAULT 'linux'"
                 )
+            if "remote_desktop_url" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE devices ADD COLUMN remote_desktop_url TEXT"
+                )
+            if "remote_protocol" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE devices ADD COLUMN remote_protocol TEXT NOT NULL DEFAULT 'novnc'"
+                )
+            if "remote_port" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE devices ADD COLUMN remote_port INTEGER NOT NULL DEFAULT 6080"
+                )
 
             # Seed system_flags tambahan untuk UI Head Control
             extra_flags = [

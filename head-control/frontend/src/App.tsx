@@ -10,6 +10,7 @@ import { DevicesView } from './components/DevicesView';
 import { NetworkWifiView } from './components/NetworkWifiView';
 import { OnboardingModal } from './components/OnboardingModal';
 import { PowerShutdownView } from './components/PowerShutdownView';
+import { RemoteDesktopView } from './components/RemoteDesktopView';
 import { SystemStorageView } from './components/SystemStorageView';
 import type {
   DeviceItem,
@@ -48,6 +49,7 @@ export const App: React.FC = () => {
 
   const [activeNav, setActiveNav] = useState<NavSection>('queue');
   const [wifiTargetDevice, setWifiTargetDevice] = useState<string | undefined>(undefined);
+  const [remoteTargetDevice, setRemoteTargetDevice] = useState<string | undefined>(undefined);
 
   const [devices, setDevices] = useState<DeviceItem[]>([]);
   const [jobs, setJobs] = useState<JobItem[]>([]);
@@ -214,7 +216,7 @@ export const App: React.FC = () => {
       )}
 
       {/* Mobile Compact Sticky Top Header (< 1024px — Stitch Mobile Design) */}
-      <header className="lg:hidden sticky top-0 z-20 bg-surface border-b border-border-subtle px-4 h-14 flex items-center justify-between">
+      <header className="lg:hidden sticky top-0 z-20 bg-surface border-b border-border-subtle px-4 min-h-14 py-1 safe-top flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <span
             className={`inline-block w-2.5 h-2.5 rounded-full ${
@@ -356,6 +358,25 @@ export const App: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => setActiveNav('remote')}
+              className={`flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-left transition-colors duration-state-change ${
+                activeNav === 'remote'
+                  ? 'bg-surface-hover border border-border-subtle text-on-surface'
+                  : 'text-on-surface-muted hover:bg-surface-hover hover:text-on-surface'
+              }`}
+            >
+              <span
+                className={`material-symbols-outlined text-title-md ${
+                  activeNav === 'remote' ? 'text-primary' : ''
+                }`}
+              >
+                desktop_windows
+              </span>
+              <span className="font-label text-label-lg">Remote Desktop</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveNav('system')}
               className={`flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-left transition-colors duration-state-change ${
                 activeNav === 'system'
@@ -485,8 +506,21 @@ export const App: React.FC = () => {
                 setWifiTargetDevice(devId);
                 setActiveNav('network');
               }}
+              onOpenRemoteDesktop={(devId) => {
+                setRemoteTargetDevice(devId);
+                setActiveNav('remote');
+              }}
               onUpdateMainConnection={handleOnboardingConnected}
               onDisconnectMain={handleDisconnectToPreview}
+            />
+          )}
+
+          {activeNav === 'remote' && (
+            <RemoteDesktopView
+              api={api}
+              bearerToken={bearerToken}
+              devices={devices}
+              initialDeviceId={remoteTargetDevice}
             />
           )}
 
@@ -587,16 +621,17 @@ export const App: React.FC = () => {
         </footer>
       </div>
 
-      {/* Mobile 5-Tab Bottom Navigation Bar (< 1024px — Stitch Android Controller Design) */}
+      {/* Mobile Bottom Navigation Bar (< 1024px — Stitch Android Controller Design) */}
       <nav
         aria-label="Mobile Primary Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-surface-elevated border-t border-border-subtle"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-surface-elevated border-t border-border-subtle safe-bottom"
       >
-        <div role="tablist" className="grid grid-cols-5 px-1 py-2">
+        <div role="tablist" className="grid grid-cols-6 px-1 py-2">
           {(
             [
               { key: 'queue', icon: 'terminal', label: 'Jobs' },
               { key: 'devices', icon: 'devices', label: 'Devices' },
+              { key: 'remote', icon: 'desktop_windows', label: 'Remote' },
               { key: 'plan', icon: 'fact_check', label: 'Plan' },
               { key: 'system', icon: 'memory', label: 'System' },
               { key: 'power', icon: 'power_settings_new', label: 'Power' },

@@ -329,6 +329,31 @@ def test_wifi_strict_validation_power_hold_gates_shutdown_and_spa_root(tmp_path:
     assert any("poweroff" in cmd for cmd in recorded_cmds)
 
 
+def test_remote_desktop_session_endpoint_and_ws_token_enforcement(tmp_path: Path) -> None:
+    client, _, _ = _build_test_client(tmp_path)
+    hub_auth = {"Authorization": "Bearer hub_bootstrap_secret_token_test"}
+
+    # Tanpa token -> 401
+    assert client.get("/api/devices/hub-k31am-test/remote-session").status_code == 401
+
+    # Terbitkan sesi Remote Desktop jangka pendek untuk HUB_AGENT
+    sess_resp = client.get("/api/devices/hub-k31am-test/remote-session", headers=hub_auth)
+    assert sess_resp.status_code == 200
+    sess_data = sess_resp.json()
+    assert sess_data["device_id"] == "hub-k31am-test"
+    assert sess_data["ttl_seconds"] == 300
+    assert sess_data["session_token"].startswith("rds_")
+    assert "/ws/remote/hub-k31am-test?session_token=" in sess_data["hub_proxy_ws_path"]
+
+    # WebSocket proxy tanpa token valid wajib ditolak (close 4401)
+    from starlette.websockets import WebSocketDisconnect
+
+    with pytest.raises(WebSocketDisconnect) as ws_err:
+        with client.websocket_connect("/ws/remote/hub-k31am-test?session_token=invalid_tok"):
+            pass
+    assert ws_err.value.code == 4401
+
+
 def test_security_audit_no_shell_true_or_os_system_in_backend() -> None:
     src_dir = Path(__file__).resolve().parents[1] / "src" / "head_control_backend"
     py_files = list(src_dir.rglob("*.py"))

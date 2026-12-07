@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# build-web.sh — Build Static Web Frontend (`dist/`) untuk FastAPI Hub (:8765)
+# build-web.sh — Build & Sync Static Web Frontend (`dist/`) untuk FastAPI Hub (:8765)
 # Dijalankan pada Debian 12 (ASUS K31AM-J) atau mesin CI/Main Device.
 # ==============================================================================
 set -Eeuo pipefail
@@ -16,4 +16,8 @@ if [[ ! -d node_modules ]]; then
 fi
 
 npm run build
+if [[ ! -f "${FRONTEND_DIR}/dist/index.html" ]]; then
+    printf '[build-web][ERROR] dist/index.html tidak ditemukan setelah build!\n' >&2
+    exit 1
+fi
 printf '[build-web] Sukses! Bundle tersedia di %s/dist (disajikan langsung oleh FastAPI di /).\n' "${FRONTEND_DIR}"

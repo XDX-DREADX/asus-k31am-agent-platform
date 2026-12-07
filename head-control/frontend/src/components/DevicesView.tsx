@@ -11,6 +11,7 @@ interface DevicesViewProps {
   devices: DeviceItem[];
   onRefresh: () => Promise<void>;
   onJumpToWifi: (deviceId: string) => void;
+  onOpenRemoteDesktop: (deviceId: string) => void;
   onUpdateMainConnection: (hubUrl: string, bearerToken: string, deviceName: string) => void;
   onDisconnectMain: () => void;
 }
@@ -22,6 +23,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
   devices,
   onRefresh,
   onJumpToWifi,
+  onOpenRemoteDesktop,
   onUpdateMainConnection,
   onDisconnectMain,
 }) => {
@@ -280,17 +282,29 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
-                    <button
-                      type="button"
-                      onClick={() => onJumpToWifi(dev.device_id)}
-                      className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-surface-hover border border-border-subtle font-label text-label-sm text-on-surface hover:border-primary"
-                    >
-                      <span className="material-symbols-outlined text-body-sm text-primary">
-                        wifi
-                      </span>
-                      <span>Switch Wi-Fi</span>
-                    </button>
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-xs pt-gutter-xs">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onOpenRemoteDesktop(dev.device_id)}
+                        className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-primary-container border border-primary/40 font-label text-label-sm text-on-primary-container hover:opacity-90"
+                      >
+                        <span className="material-symbols-outlined text-body-sm">
+                          desktop_windows
+                        </span>
+                        <span>Remote Desktop</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onJumpToWifi(dev.device_id)}
+                        className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-surface-hover border border-border-subtle font-label text-label-sm text-on-surface hover:border-primary"
+                      >
+                        <span className="material-symbols-outlined text-body-sm text-primary">
+                          wifi
+                        </span>
+                        <span>Wi-Fi</span>
+                      </button>
+                    </div>
 
                     {dev.role !== 'HUB_AGENT' && (
                       <button

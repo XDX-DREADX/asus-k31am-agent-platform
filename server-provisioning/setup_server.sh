@@ -26,6 +26,8 @@ ROLES_CSV=""
 ROLE_AGENT=false
 ROLE_HUB=false
 ROLE_VAULT=false
+ENABLE_REMOTE_DESKTOP=true
+NOVNC_PORT="${AG_REMOTE_PORT:-6080}"
 PAIR_TOKEN=""
 HUB_URL="${AG_HUB_BASE_URL:-}"
 
@@ -98,6 +100,15 @@ while [[ $# -gt 0 ]]; do
         --hub-url)
             [[ $# -ge 2 ]] || { err "--hub-url membutuhkan nilai URL."; exit 1; }
             HUB_URL="$2"
+            shift 2
+            ;;
+        --no-remote-desktop)
+            ENABLE_REMOTE_DESKTOP=false
+            shift 1
+            ;;
+        --novnc-port)
+            [[ $# -ge 2 ]] || { err "--novnc-port membutuhkan nilai port."; exit 1; }
+            NOVNC_PORT="$2"
             shift 2
             ;;
         -h|--help)
@@ -477,6 +488,10 @@ configure_ufw_firewall() {
         if [[ "${ROLE_VAULT}" == "true" ]]; then
             ufw allow from "${lan_cidr}" to any port 445 proto tcp comment 'AG LAN Samba SMB3 Vault'
         fi
+        if [[ "${ENABLE_REMOTE_DESKTOP}" == "true" ]]; then
+            ufw allow from "${lan_cidr}" to any port "${NOVNC_PORT}" proto tcp comment 'AG LAN noVNC Remote Desktop'
+            ufw allow from "${lan_cidr}" to any port 21118 proto tcp comment 'AG LAN RustDesk Direct'
+        fi
     done
 
     ufw --force enable
@@ -525,6 +540,41 @@ EOF
     install -m 0755 "${SCRIPT_DIR}/safe_shutdown_gate.sh" "${AG_BIN_DIR}/safe_shutdown_gate.sh"
     install -m 0644 "${SCRIPT_DIR}/ag-safe-shutdown.service" /etc/systemd/system/ag-safe-shutdown.service
     install -m 0644 "${SCRIPT_DIR}/ag-safe-shutdown.timer" /etc/systemd/system/ag-safe-shutdown.timer
+
+    # d) Remote Desktop (x11vnc + websockify noVNC pada DISPLAY=:0)
+    if [[ "${ENABLE_REMOTE_DESKTOP}" == "true" && "${ROLE_AGENT}" == "true" ]]; then
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get install -y --no-install-recommends x11vnc websockify novnc
+
+        if [[ ! -f "${AG_ETC_DIR}/vnc.passwd" ]]; then
+            local init_vnc_pw
+            init_vnc_pw="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 16)"
+            x11vnc -storepasswd "${init_vnc_pw}" "${AG_ETC_DIR}/vnc.passwd" >/dev/null
+            chown "${AGENT_USER}:${AGENT_GROUP}" "${AG_ETC_DIR}/vnc.passwd"
+            chmod 0600 "${AG_ETC_DIR}/vnc.passwd"
+            printf '%s\n' "${init_vnc_pw}" > "${AG_ETC_DIR}/vnc-initial-password.txt"
+            chmod 0600 "${AG_ETC_DIR}/vnc-initial-password.txt"
+            step "Password VNC acak dibuat di ${AG_ETC_DIR}/vnc.passwd (chmod 600)."
+        fi
+
+        cat > "${AG_BIN_DIR}/run_remote_desktop.sh" <<'EOF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+NOVNC_PORT="${AG_REMOTE_PORT:-6080}"
+VNC_PASS_FILE="/etc/ag/vnc.passwd"
+TS_IP="$(tailscale ip -4 2>/dev/null | head -n 1 || true)"
+BIND_ADDR="${TS_IP:-0.0.0.0}"
+
+x11vnc -display "${DISPLAY:-:0}" -auth "${XAUTHORITY:-/home/ag-agent/.Xauthority}" \
+    -rfbauth "${VNC_PASS_FILE}" -localhost -rfbport 5900 -shared -forever -bg -o /tmp/ag-x11vnc.log
+
+exec websockify --web /usr/share/novnc "${BIND_ADDR}:${NOVNC_PORT}" 127.0.0.1:5900
+EOF
+        chmod 0755 "${AG_BIN_DIR}/run_remote_desktop.sh"
+        install -m 0644 "${SCRIPT_DIR}/configs/ag-remote-desktop.service" /etc/systemd/system/ag-remote-desktop.service
+        systemctl enable --now ag-remote-desktop.service || warn "ag-remote-desktop.service menunggu sesi X11 DISPLAY=:0 siap."
+    fi
 
     systemctl daemon-reload
     systemctl enable --now ag-safe-shutdown.timer
@@ -747,6 +797,11 @@ finalize_env_and_optional_pairing() {
     upsert_env_kv "${AG_ENV_FILE}" "AG_CHROMIUM_UX_PROFILE_PATH" "/srv/ag/ssd-state/chromium-ux-profile"
     upsert_env_kv "${AG_ENV_FILE}" "AG_HEARTBEAT_INTERVAL_SECONDS" "30"
     upsert_env_kv "${AG_ENV_FILE}" "AG_PAIRING_TOKEN_TTL_SECONDS" "900"
+    upsert_env_kv "${AG_ENV_FILE}" "AG_REMOTE_PROTOCOL" "novnc"
+    upsert_env_kv "${AG_ENV_FILE}" "AG_REMOTE_PORT" "${NOVNC_PORT}"
+    if [[ -n "${ts_ip}" ]]; then
+        upsert_env_kv "${AG_ENV_FILE}" "AG_REMOTE_DESKTOP_URL" "ws://${ts_ip}:${NOVNC_PORT}/websockify"
+    fi
 
     if [[ -n "${ts_ip}" ]]; then
         upsert_env_kv "${AG_ENV_FILE}" "AG_TAILSCALE_IP" "${ts_ip}"
