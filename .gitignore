@@ -99,6 +99,7 @@ Desktop.ini
 /var/lib/ag-prakosodrive/
 ag-prakosodrive/
 PrakosoDrive/frontend/dist/
+PrakosoDrive/releases/
 *.agpart
 !PrakosoDrive/design/stitch/
 !PrakosoDrive/design/stitch/.gitkeep

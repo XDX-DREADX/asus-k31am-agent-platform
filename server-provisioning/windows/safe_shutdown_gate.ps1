@@ -156,8 +156,9 @@ if (Get-Command Get-SmbOpenFile -ErrorAction SilentlyContinue) {
 }
 if ($gate3NoVaultTransfer -and (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue)) {
     try {
-        $driveConns = @(Get-NetTCPConnection -LocalPort $prakosoDrivePort -State Established -ErrorAction SilentlyContinue)
-        if ($driveConns.Count -gt 0) { $gate3NoVaultTransfer = $false }
+        $driveIn = @(Get-NetTCPConnection -LocalPort $prakosoDrivePort -State Established -ErrorAction SilentlyContinue)
+        $driveOut = @(Get-NetTCPConnection -RemotePort $prakosoDrivePort -State Established -ErrorAction SilentlyContinue)
+        if (($driveIn.Count + $driveOut.Count) -gt 0) { $gate3NoVaultTransfer = $false }
     } catch {
         # Best effort
     }

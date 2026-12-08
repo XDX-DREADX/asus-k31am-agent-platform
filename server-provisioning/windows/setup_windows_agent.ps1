@@ -34,6 +34,9 @@ param(
     [string]$PairToken = "",
 
     [Parameter(Mandatory = $false)]
+    [string]$DriveHubUrl = "",
+
+    [Parameter(Mandatory = $false)]
     [string]$BaseRoot = "C:\ag-platform",
 
     [Parameter(Mandatory = $false)]
@@ -174,6 +177,15 @@ if ($tsCmd) {
 
 $hostSlug = $env:COMPUTERNAME.ToLowerInvariant()
 $resolvedHubUrl = if ($HubUrl) { $HubUrl.TrimEnd('/') } elseif ($hasHub) { "http://127.0.0.1:8765" } else { "http://100.64.0.1:8765" }
+$resolvedDriveHubUrl = if ($DriveHubUrl) {
+    $DriveHubUrl.TrimEnd('/')
+} elseif ($hasHub) {
+    "http://127.0.0.1:8484"
+} elseif ($resolvedHubUrl -match ':\d+$') {
+    ($resolvedHubUrl -replace ':\d+$', ':8484')
+} else {
+    "$resolvedHubUrl:8484"
+}
 
 if (-not $DryRun) {
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_DEVICE_OS" -Value "windows"
@@ -194,9 +206,14 @@ if (-not $DryRun) {
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_CHROMIUM_UX_PROFILE_PATH" -Value (Join-Path $ssdRoot "chromium-ux-profile")
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_SQLITE_DB_PATH" -Value (Join-Path $ssdRoot "hub.db")
     if ($hasVault) {
+        $vaultTier = if ($hasHub) { "primary_hot" } else { "secondary_warm" }
+        $driveBaseUrl = if ($tsIp) { "http://${tsIp}:8484" } else { "http://127.0.0.1:8484" }
         Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PERSONAL_VAULT_PATH" -Value $vaultDir
         Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PRAKOSODRIVE_PORT" -Value "8484"
         Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PRAKOSODRIVE_DB_PATH" -Value (Join-Path $prakosoDriveStateDir "drive.db")
+        Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PRAKOSODRIVE_HUB_URL" -Value $resolvedDriveHubUrl
+        Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PRAKOSODRIVE_NODE_TIER" -Value $vaultTier
+        Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PRAKOSODRIVE_BASE_URL" -Value $driveBaseUrl
     }
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_REMOTE_PROTOCOL" -Value $RemoteProtocol
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_REMOTE_PORT" -Value "$NoVncPort"
@@ -381,6 +398,63 @@ if ($PairToken -and -not $DryRun) {
     }
 }
 
+# ------------------------------------------------------------------------------
+# 5. Registrasi Multi-Node Vault ke Hub PrakosoDrive (jika role vault tanpa hub)
+# ------------------------------------------------------------------------------
+if ($hasVault) {
+    $regScriptPath = Join-Path $binDir "register_vault_node.ps1"
+    if (-not $DryRun) {
+        $regScriptContent = @"
+#Requires -Version 5.1
+`$ErrorActionPreference = 'Stop'
+`$driveRoot = (Get-Item -LiteralPath '$vaultDir').PSDrive.Root
+`$driveInfo = New-Object System.IO.DriveInfo(`$driveRoot)
+`$body = @{
+    node_id        = '$($DeviceType)-win-$hostSlug'
+    node_name      = '$($env:COMPUTERNAME)'
+    os_type        = 'windows'
+    is_laptop      = $(if ($isLaptop) { '$true' } else { '$false' })
+    drive_base_url = '$(if ($tsIp) { "http://${tsIp}:8484" } else { "http://127.0.0.1:8484" })'
+    storage_root   = '$vaultDir'
+    storage_tier   = '$(if ($hasHub) { "primary_hot" } else { "secondary_warm" })'
+    total_bytes    = [int64]`$driveInfo.TotalSize
+    free_bytes     = [int64]`$driveInfo.AvailableFreeSpace
+} | ConvertTo-Json -Compress
+Invoke-RestMethod -Uri '$resolvedDriveHubUrl/api/drive/nodes/register' -Method Post -ContentType 'application/json' -Body `$body -TimeoutSec 10 | Out-Null
+"@
+        Set-Content -LiteralPath $regScriptPath -Value $regScriptContent -Encoding ASCII
+    }
+
+    if (-not $hasHub) {
+        if ($DryRun) {
+            Write-Step "[DRY-RUN] Akan mendaftarkan Vault Windows ($vaultDir) ke Hub PrakosoDrive ($resolvedDriveHubUrl/api/drive/nodes/register)."
+        } else {
+            Write-Step "Mendaftarkan Vault Windows ($vaultDir) ke Hub PrakosoDrive ($resolvedDriveHubUrl/api/drive/nodes/register) ..."
+            $driveRoot = (Get-Item -LiteralPath $vaultDir).PSDrive.Root
+            $driveInfo = New-Object System.IO.DriveInfo($driveRoot)
+            $regNodeId = if ($pairedDeviceId) { $pairedDeviceId } else { "$($DeviceType)-win-$hostSlug" }
+            $regPayload = @{
+                node_id        = $regNodeId
+                node_name      = $env:COMPUTERNAME
+                os_type        = "windows"
+                is_laptop      = $isLaptop
+                drive_base_url = if ($tsIp) { "http://${tsIp}:8484" } else { "http://127.0.0.1:8484" }
+                storage_root   = $vaultDir
+                storage_tier   = "secondary_warm"
+                total_bytes    = [int64]$driveInfo.TotalSize
+                free_bytes     = [int64]$driveInfo.AvailableFreeSpace
+            } | ConvertTo-Json -Compress
+            try {
+                Invoke-RestMethod -Uri "$resolvedDriveHubUrl/api/drive/nodes/register" -Method Post -ContentType "application/json" -Body $regPayload -TimeoutSec 10 | Out-Null
+                Write-Step "Node Vault Windows berhasil terdaftar di Hub PrakosoDrive."
+            } catch {
+                Write-Warning "Hub PrakosoDrive belum dapat dihubungi; menyimpan registrasi tertunda ke $BaseRoot\pending_vault_registration.json"
+                Set-Content -LiteralPath (Join-Path $BaseRoot "pending_vault_registration.json") -Value $regPayload -Encoding ASCII
+            }
+        }
+    }
+}
+
 Write-Step "Provisioning Windows selesai (device=$DeviceType, roles=$rolesCsv)."
 [pscustomobject]@{
     OsType        = "windows"
@@ -388,6 +462,7 @@ Write-Step "Provisioning Windows selesai (device=$DeviceType, roles=$rolesCsv)."
     Roles         = $rolesCsv
     DeviceRole    = $deviceRole
     BaseRoot      = $BaseRoot
+    DriveHubUrl   = if ($hasVault) { $resolvedDriveHubUrl } else { "" }
     TasksPlanned  = $tasksPlanned
     PairedId      = $pairedDeviceId
     DryRun        = [bool]$DryRun.IsPresent

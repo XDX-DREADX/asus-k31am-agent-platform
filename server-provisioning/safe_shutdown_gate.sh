@@ -332,7 +332,7 @@ gate_2_no_active_jobs() {
 gate_3_no_remote_or_vault_sessions() {
     if command -v ss >/dev/null 2>&1; then
         local active_conns
-        active_conns="$(ss -Htan state established "( sport = :22 or sport = :445 or sport = :${AG_PRAKOSODRIVE_PORT} )" 2>/dev/null | wc -l)"
+        active_conns="$(ss -Htan state established "( sport = :22 or sport = :445 or sport = :${AG_PRAKOSODRIVE_PORT} or dport = :${AG_PRAKOSODRIVE_PORT} )" 2>/dev/null | wc -l)"
         if (( active_conns > 0 )); then
             return 1
         fi

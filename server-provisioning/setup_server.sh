@@ -30,6 +30,7 @@ ENABLE_REMOTE_DESKTOP=true
 NOVNC_PORT="${AG_REMOTE_PORT:-6080}"
 PAIR_TOKEN=""
 HUB_URL="${AG_HUB_BASE_URL:-}"
+DRIVE_HUB_URL="${AG_PRAKOSODRIVE_HUB_URL:-}"
 
 AGENT_USER="ag-agent"
 AGENT_GROUP="ag-agent"
@@ -63,6 +64,7 @@ Flag Modular Baru:
   --roles <csv>             Daftar peran dipisah koma: agent, hub, vault.
   --pair-token <TOKEN>      Opsional: token pairing (TTL 15 menit) untuk mendaftarkan node ke Hub.
   --hub-url <URL>           Opsional: URL Hub API (mis. http://100.64.0.1:8765) untuk klaim pair-token.
+  --drive-hub-url <URL>     Opsional: URL Hub PrakosoDrive (default: turunan --hub-url di port 8484).
   -h, --help                Tampilkan bantuan ini.
 EOF
 }
@@ -100,6 +102,11 @@ while [[ $# -gt 0 ]]; do
         --hub-url)
             [[ $# -ge 2 ]] || { err "--hub-url membutuhkan nilai URL."; exit 1; }
             HUB_URL="$2"
+            shift 2
+            ;;
+        --drive-hub-url)
+            [[ $# -ge 2 ]] || { err "--drive-hub-url membutuhkan nilai URL."; exit 1; }
+            DRIVE_HUB_URL="$2"
             shift 2
             ;;
         --no-remote-desktop)
@@ -479,6 +486,7 @@ configure_ufw_firewall() {
     ufw allow in on tailscale0 comment 'AG Tailscale Mesh'
     if [[ "${ROLE_VAULT}" == "true" ]]; then
         ufw allow in on tailscale0 to any port 8484 proto tcp comment 'AG Tailscale PrakosoDrive Vault'
+        ufw allow from 100.64.0.0/10 to any port 8484 proto tcp comment 'AG Tailscale CGNAT PrakosoDrive Vault'
     fi
 
     # Izinkan akses dari subnet LAN lokal (RFC1918) untuk SSH & FastAPI Hub (:8765)
@@ -640,11 +648,13 @@ provision_profile_hub_k31am() {
     chmod 0750 /srv/ag/personal/{users,shared,.trash,.thumbnails}
     step "Struktur direktori PrakosoDrive siap di /srv/ag/personal/{users,shared,.trash,.thumbnails}."
 
-    # c) Inisialisasi Database SQLite WAL Hub (/srv/ag/ssd-state/hub.db)
-    local hub_db="/srv/ag/ssd-state/hub.db"
-    runuser -u "${AGENT_USER}" -- sqlite3 "${hub_db}" < "${AG_ETC_DIR}/schema.sql"
-    chmod 0640 "${hub_db}"
-    step "Database SQLite WAL siap di ${hub_db}."
+    # c) Inisialisasi Database SQLite WAL Hub (/srv/ag/ssd-state/hub.db) hanya jika role hub aktif
+    if [[ "${ROLE_HUB}" == "true" ]]; then
+        local hub_db="/srv/ag/ssd-state/hub.db"
+        runuser -u "${AGENT_USER}" -- sqlite3 "${hub_db}" < "${AG_ETC_DIR}/schema.sql"
+        chmod 0640 "${hub_db}"
+        step "Database SQLite WAL siap di ${hub_db}."
+    fi
 
     # d) Instalasi & Konfigurasi Samba (SMB3 LAN)
     export DEBIAN_FRONTEND=noninteractive
@@ -666,6 +676,73 @@ provision_profile_hub_k31am() {
     chown -R "${VAULT_USER}:${VAULT_GROUP}" /var/lib/ag-prakosodrive
     chmod 0750 /var/lib/ag-prakosodrive
 
+    cat > "${AG_BIN_DIR}/register_vault_node.sh" <<'EOF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+AG_ENV_FILE="${AG_ENV_FILE:-/etc/ag/ag.env}"
+if [[ -r "${AG_ENV_FILE}" ]]; then
+    # shellcheck disable=SC1090
+    source "${AG_ENV_FILE}"
+fi
+
+DRIVE_HUB_URL="${AG_PRAKOSODRIVE_HUB_URL:-}"
+if [[ -z "${DRIVE_HUB_URL}" && -n "${AG_HUB_BASE_URL:-}" ]]; then
+    DRIVE_HUB_URL="${AG_HUB_BASE_URL%:8765}:8484"
+fi
+if [[ -z "${DRIVE_HUB_URL}" ]]; then
+    exit 0
+fi
+
+VAULT_ROOT="${AG_PERSONAL_VAULT_PATH:-/srv/ag/personal}"
+DRIVE_PORT="${AG_PRAKOSODRIVE_PORT:-8484}"
+TS_IP="${AG_TAILSCALE_IP:-$(tailscale ip -4 2>/dev/null | head -n 1 || echo '127.0.0.1')}"
+NODE_ID="${AG_DEVICE_ID:-$(hostname -s 2>/dev/null || echo 'ag-vault-node')}"
+NODE_NAME="${AG_DEVICE_NAME:-${NODE_ID}}"
+IS_LAPTOP_JSON="false"
+if [[ "${AG_IS_LAPTOP:-false}" == "true" ]]; then
+    IS_LAPTOP_JSON="true"
+fi
+TIER="${AG_PRAKOSODRIVE_NODE_TIER:-secondary_warm}"
+
+TOTAL_BYTES=0
+FREE_BYTES=0
+if [[ -d "${VAULT_ROOT}" ]]; then
+    read -r TOTAL_BYTES FREE_BYTES < <(df -PB1 "${VAULT_ROOT}" 2>/dev/null | awk 'NR==2 {print $2, $4}' || echo "0 0")
+fi
+
+PAYLOAD="$(jq -nc \
+    --arg node_id "${NODE_ID}" \
+    --arg node_name "${NODE_NAME}" \
+    --arg os_type "linux" \
+    --argjson is_laptop "${IS_LAPTOP_JSON}" \
+    --arg drive_base_url "http://${TS_IP}:${DRIVE_PORT}" \
+    --arg storage_root "${VAULT_ROOT}" \
+    --arg storage_tier "${TIER}" \
+    --argjson total_bytes "${TOTAL_BYTES:-0}" \
+    --argjson free_bytes "${FREE_BYTES:-0}" \
+    '{node_id: $node_id, node_name: $node_name, os_type: $os_type, is_laptop: $is_laptop, drive_base_url: $drive_base_url, storage_root: $storage_root, storage_tier: $storage_tier, total_bytes: $total_bytes, free_bytes: $free_bytes}')"
+
+AUTH_ARGS=()
+if [[ -n "${AG_DEVICE_BEARER_TOKEN:-}" ]]; then
+    AUTH_ARGS=(-H "Authorization: Bearer ${AG_DEVICE_BEARER_TOKEN}")
+fi
+
+if curl -fsS --max-time 8 -X POST \
+    -H 'Content-Type: application/json' \
+    "${AUTH_ARGS[@]}" \
+    -d "${PAYLOAD}" \
+    "${DRIVE_HUB_URL%/}/api/drive/nodes/register" >/dev/null 2>&1; then
+    rm -f /etc/ag/pending_vault_registration.json
+    exit 0
+fi
+
+printf '%s\n' "${PAYLOAD}" > /etc/ag/pending_vault_registration.json 2>/dev/null || true
+chmod 0640 /etc/ag/pending_vault_registration.json 2>/dev/null || true
+exit 1
+EOF
+    chmod 0755 "${AG_BIN_DIR}/register_vault_node.sh"
+
     cat > "${AG_BIN_DIR}/run_prakosodrive.sh" <<'EOF'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -673,6 +750,10 @@ set -Eeuo pipefail
 export AG_PRAKOSODRIVE_PORT="${AG_PRAKOSODRIVE_PORT:-8484}"
 export AG_PRAKOSODRIVE_ROOT="${AG_PRAKOSODRIVE_ROOT:-/srv/ag/personal}"
 export AG_PRAKOSODRIVE_DB="${AG_PRAKOSODRIVE_DB:-/var/lib/ag-prakosodrive/drive.db}"
+
+if [[ -x "/opt/ag/bin/register_vault_node.sh" && "${AG_DEVICE_ROLE:-}" != "HUB_AGENT" ]]; then
+    /opt/ag/bin/register_vault_node.sh || true
+fi
 
 if [[ -x "/opt/ag/prakosodrive/.venv/bin/prakosodrive" ]]; then
     exec /opt/ag/prakosodrive/.venv/bin/prakosodrive
@@ -695,7 +776,13 @@ EOF
     fi
 
     # f) Konfigurasi identitas role di /etc/ag/ag.env
-    upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_ROLE" "HUB_AGENT"
+    if [[ "${ROLE_HUB}" == "true" ]]; then
+        upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_ROLE" "HUB_AGENT"
+        upsert_env_kv "${AG_ENV_FILE}" "AG_PRAKOSODRIVE_NODE_TIER" "primary_hot"
+    else
+        upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_ROLE" "LAPTOP_AGENT"
+        upsert_env_kv "${AG_ENV_FILE}" "AG_PRAKOSODRIVE_NODE_TIER" "secondary_warm"
+    fi
     upsert_env_kv "${AG_ENV_FILE}" "AG_IS_LAPTOP" "false"
     upsert_env_kv "${AG_ENV_FILE}" "AG_ENABLE_PERSONAL_VAULT" "true"
     upsert_env_kv "${AG_ENV_FILE}" "AG_PERSONAL_VAULT_PATH" "/srv/ag/personal"
@@ -710,11 +797,15 @@ EOF
 provision_profile_laptop_agent() {
     log "7. Menjalankan konfigurasi khusus profil LAPTOP AGENT (laptop-agent)..."
 
-    # a) Pastikan Personal Vault TIDAK dibuat pada LAPTOP_AGENT (sesuai shared/contract.yaml)
-    if [[ -d /srv/ag/personal ]] && ! mountpoint -q /srv/ag/personal; then
-        rmdir /srv/ag/personal 2>/dev/null || warn "/srv/ag/personal ditemukan pada laptop-agent; kontrak melarang Personal Vault di role ini!"
+    # a) Pastikan Personal Vault TIDAK dibuat pada LAPTOP_AGENT kecuali role vault dipilih
+    if [[ "${ROLE_VAULT}" != "true" ]]; then
+        if [[ -d /srv/ag/personal ]] && ! mountpoint -q /srv/ag/personal; then
+            rmdir /srv/ag/personal 2>/dev/null || warn "/srv/ag/personal ditemukan pada laptop-agent; kontrak melarang Personal Vault tanpa role vault!"
+        fi
+        step "Melewati instalasi Personal Vault, Samba, dan PrakosoDrive (worker murni)."
+    else
+        step "Mempertahankan Personal Vault & PrakosoDrive (:8484) pada Laptop Agent untuk Multi-Node Storage."
     fi
-    step "Melewati instalasi Personal Vault, Samba, dan PrakosoDrive (worker murni)."
 
     # b) Atur HandleLidSwitch=ignore agar laptop tetap hidup saat layar ditutup
     upsert_conf_setting /etc/systemd/logind.conf "HandleLidSwitch" "ignore"
@@ -759,7 +850,11 @@ EOF
     # d) Konfigurasi identitas role di /etc/ag/ag.env
     upsert_env_kv "${AG_ENV_FILE}" "AG_DEVICE_ROLE" "LAPTOP_AGENT"
     upsert_env_kv "${AG_ENV_FILE}" "AG_IS_LAPTOP" "true"
-    upsert_env_kv "${AG_ENV_FILE}" "AG_ENABLE_PERSONAL_VAULT" "false"
+    if [[ "${ROLE_VAULT}" == "true" ]]; then
+        upsert_env_kv "${AG_ENV_FILE}" "AG_ENABLE_PERSONAL_VAULT" "true"
+    else
+        upsert_env_kv "${AG_ENV_FILE}" "AG_ENABLE_PERSONAL_VAULT" "false"
+    fi
     upsert_env_kv "${AG_ENV_FILE}" "AG_LOW_BATTERY_WARNING_PCT" "20"
 }
 
@@ -798,6 +893,21 @@ finalize_env_and_optional_pairing() {
     fi
     if [[ -n "${HUB_URL}" ]]; then
         upsert_env_kv "${AG_ENV_FILE}" "AG_HUB_BASE_URL" "${HUB_URL%/}"
+    fi
+    if [[ "${ROLE_VAULT}" == "true" ]]; then
+        local resolved_drive_hub="${DRIVE_HUB_URL%/}"
+        if [[ -z "${resolved_drive_hub}" && -n "${HUB_URL}" ]]; then
+            resolved_drive_hub="${HUB_URL%/}"
+            resolved_drive_hub="${resolved_drive_hub%:8765}:8484"
+        elif [[ -z "${resolved_drive_hub}" && "${ROLE_HUB}" == "true" ]]; then
+            resolved_drive_hub="http://${ts_ip:-127.0.0.1}:8484"
+        fi
+        if [[ -n "${resolved_drive_hub}" ]]; then
+            upsert_env_kv "${AG_ENV_FILE}" "AG_PRAKOSODRIVE_HUB_URL" "${resolved_drive_hub}"
+        fi
+        if [[ -n "${ts_ip}" ]]; then
+            upsert_env_kv "${AG_ENV_FILE}" "AG_PRAKOSODRIVE_BASE_URL" "http://${ts_ip}:8484"
+        fi
     fi
 
     chown root:"${AGENT_GROUP}" "${AG_ENV_FILE}"
@@ -854,6 +964,14 @@ finalize_env_and_optional_pairing() {
             chown root:"${AGENT_GROUP}" "${AG_ETC_DIR}/pending_pair_token"
             chmod 0640 "${AG_ETC_DIR}/pending_pair_token"
             warn "Hub belum dapat dihubungi saat ini; pair-token disimpan aman di ${AG_ETC_DIR}/pending_pair_token (ingat TTL kontrak adalah 15 menit)."
+        fi
+    fi
+
+    if [[ "${ROLE_VAULT}" == "true" && "${ROLE_HUB}" != "true" && -x "${AG_BIN_DIR}/register_vault_node.sh" ]]; then
+        if "${AG_BIN_DIR}/register_vault_node.sh"; then
+            step "Node penyimpanan vault berhasil didaftarkan ke Hub PrakosoDrive."
+        else
+            warn "Hub PrakosoDrive belum dapat dihubungi; registrasi vault ditunda di ${AG_ETC_DIR}/pending_vault_registration.json."
         fi
     fi
 }

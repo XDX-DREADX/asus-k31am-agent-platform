@@ -23,7 +23,7 @@ hardware_baseline:
     secondary_storage: "HDD Expansion (planned, dedicated mount under /srv/ag/personal)"
     role: "HUB_AGENT"
     worker_nodes:
-      description: "Laptop/PC bekas di rumah (Debian 12 XFCE atau Windows 10/11/Server) sebagai worker node murni tanpa Personal Vault"
+      description: "Laptop/PC bekas di rumah (Debian 12 XFCE atau Windows 10/11/Server) sebagai worker node default tanpa Vault, atau dapat mengaktifkan peran modular vault untuk berpartisipasi dalam PrakosoDrive Multi-Node Storage & Cold Storage Migration"
       os: "Debian 12 (Bookworm) XFCE | Windows 10/11 / Windows Server"
       role: "LAPTOP_AGENT"
   control_clients:
@@ -49,6 +49,7 @@ node_paths:
 
   personal_vault:
     path: "/srv/ag/personal"
+    windows_equivalent: "C:\\ag-platform\\personal"
     subdirs:
       users: "/srv/ag/personal/users"
       shared: "/srv/ag/personal/shared"
@@ -56,13 +57,15 @@ node_paths:
       thumbnails: "/srv/ag/personal/.thumbnails"
     allowed_roles:
       - "HUB_AGENT"
-    forbidden_roles:
       - "LAPTOP_AGENT"
+    forbidden_roles:
       - "MAIN_DEVICE" # MAIN_DEVICE hanya mengakses melalui API resmi bila diizinkan, tidak me-mount path node ini sebagai agent
     policy: >
-      Khusus untuk HUB_AGENT (ASUS K31AM-J). Direktori ini TIDAK BOLEH dibuat,
-      di-mount, atau direplikasi pada node LAPTOP_AGENT. Siap dipetakan ke
-      partisi/mount HDD ekspansi di masa depan tanpa mengubah path kontrak.
+      Selalu aktif pada HUB_AGENT (ASUS K31AM-J) dan hanya di-provision secara opsional
+      pada LAPTOP_AGENT apabila peran modular `vault` diaktifkan secara eksplisit untuk
+      PrakosoDrive Multi-Node Storage. Pada seluruh node, path ini (/srv/ag/personal atau
+      C:\ag-platform\personal di Windows) dikunci ketat ke user ag-vault (0750) dan
+      dilarang keras diakses oleh user Antigravity (ag-agent).
 
     ssd_state:
       root: "/srv/ag/ssd-state"
@@ -306,9 +309,10 @@ device_management:
     LAPTOP_AGENT:
       can_execute_jobs: true
       has_personal_vault: false
+      supports_optional_vault_role: true
       hosts_control_plane: false
       is_laptop_default: true
-      description: "Laptop bekas Debian 12 XFCE sebagai worker Agent murni tanpa Personal Vault."
+      description: "Laptop bekas Debian 12 XFCE / Windows sebagai worker Agent (tanpa Vault secara default, mendukung peran opsional `vault` untuk Multi-Node PrakosoDrive)."
     MAIN_DEVICE:
       can_execute_jobs: false
       has_personal_vault: false
@@ -588,10 +592,15 @@ prakosodrive:
   replaces: "FileBrowser"
   systemd_unit: "ag-prakosodrive.service"
   port: 8484
-  bind_policy: "LAN privat (RFC1918) & interface tailscale0 (tertutup penuh dari internet publik via UFW / Windows Defender Firewall)"
+  bind_policy: "LAN privat (RFC1918) & interface tailscale0 / 100.64.0.0/10 (tertutup penuh dari internet publik via UFW / Windows Defender Firewall)"
   runtime_user: "ag-vault"
   runtime_group: "ag-vault"
   storage_root: "/srv/ag/personal"
+  windows_storage_root: "C:\\ag-platform\\personal"
+  client_surfaces:
+    - "Web SPA (:8484)"
+    - "Windows Desktop (.exe)"
+    - "Android Mobile (.apk)"
   directory_layout:
     users: "/srv/ag/personal/users"
     shared: "/srv/ag/personal/shared"
@@ -617,9 +626,57 @@ prakosodrive:
       Berjalan eksklusif sebagai user non-root ag-vault dengan database SQLite WAL
       terpisah di /var/lib/ag-prakosodrive/drive.db serta terisolasi penuh dari
       /srv/ag/workspaces dan /srv/ag/ssd-state.
+  multi_node_vault_sync:
+    eligible_roles:
+      - "HUB_AGENT"
+      - "LAPTOP_AGENT"
+    storage_tiers:
+      - "primary_hot"
+      - "secondary_warm"
+      - "cold_archive"
+    endpoints:
+      - method: "POST"
+        path: "/api/drive/nodes/register"
+        allowed_roles: ["HUB_AGENT", "LAPTOP_AGENT"]
+        description: "Mendaftarkan node penyimpanan vault (Hub atau Laptop Agent dengan peran `vault`) ke katalog PrakosoDrive Hub."
+        request_fields: ["node_id", "node_name", "os_type", "is_laptop", "drive_base_url", "storage_root", "storage_tier", "total_bytes", "free_bytes"]
+      - method: "POST"
+        path: "/api/drive/nodes/heartbeat"
+        allowed_roles: ["HUB_AGENT", "LAPTOP_AGENT"]
+        description: "Melaporkan kapasitas disk, status online, dan telemetri baterai node vault secara periodik."
+      - method: "GET"
+        path: "/api/drive/nodes"
+        allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
+        description: "Mengambil daftar seluruh node penyimpanan vault terdaftar (Hub & Laptop/PC sekunder)."
+    sync_policy: >
+      Katalog metadata terpusat di SQLite WAL Hub (drive.db), verifikasi integritas
+      SHA-256 end-to-end, staging atomik memakai ekstensi *.agpart, serta jeda
+      otomatis sinkronisasi masuk apabila baterai node laptop < 20% tanpa charger AC.
+  cross_node_migration:
+    states:
+      - "QUEUED"
+      - "TRANSFERRING"
+      - "VERIFYING_SHA256"
+      - "COMPLETED"
+      - "FAILED"
+      - "CANCELLED"
+    staging_extension: ".agpart"
+    endpoints:
+      - method: "POST"
+        path: "/api/drive/migrations"
+        allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+        description: "Memulai pemindahan atau penyalinan file/folder Cold Storage antar-node vault dengan verifikasi SHA-256."
+        request_fields: ["source_node_id", "target_node_id", "paths", "mode", "verify_sha256", "delete_source_after_verify"]
+      - method: "GET"
+        path: "/api/drive/migrations/{migration_id}"
+        allowed_roles: ["MAIN_DEVICE", "HUB_AGENT", "LAPTOP_AGENT"]
+        description: "Memantau progres migrasi lintas node (state, file selesai, byte ditransfer, status verifikasi SHA-256)."
+        response_fields: ["migration_id", "state", "source_node_id", "target_node_id", "mode", "total_files", "files_completed", "total_bytes", "bytes_transferred", "sha256_verified", "started_at", "updated_at", "completed_at", "error"]
   safe_shutdown_gate_3:
     monitored_ports: [445, 8484]
+    monitored_directions: ["inbound", "outbound"]
     monitored_temp_glob: "*.agpart"
     description: >
       Safe-Idle Shutdown Gate (Gerbang 3) wajib menahan shutdown selama terdapat
-      koneksi TCP aktif di port 8484 (atau SMB 445) maupun file upload sementara *.agpart.
+      koneksi TCP aktif di port 8484 (inbound maupun outbound, baik unggah/unduh
+      keluarga maupun cross-node migration) atau SMB 445 maupun file sementara *.agpart.
