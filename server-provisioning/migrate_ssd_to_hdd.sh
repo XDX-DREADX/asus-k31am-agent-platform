@@ -145,9 +145,9 @@ rsync -aHAX --numeric-ids --info=progress2 \
     --exclude='lost+found' \
     "${VAULT_MOUNT}/" "${STAGING_MOUNT}/"
 
-# 7. Hentikan sementara layanan Personal Vault (Samba & FileBrowser) untuk konsistensi final
+# 7. Hentikan sementara layanan Personal Vault (Samba & PrakosoDrive) untuk konsistensi final
 SERVICES_TO_RESUME=()
-for svc in smbd nmbd ag-filebrowser.service; do
+for svc in smbd nmbd ag-prakosodrive.service ag-filebrowser.service; do
     if systemctl is-active --quiet "${svc}" 2>/dev/null; then
         log "Menghentikan sementara ${svc}..."
         systemctl stop "${svc}"
@@ -177,7 +177,7 @@ if [[ "${NEW_SRC}" != "${HDD_DEV}" ]]; then
 fi
 python3 "${RESOLVER_PY}" --check-permissions >/dev/null
 
-# 11. Nyalakan kembali layanan Samba & FileBrowser
+# 11. Nyalakan kembali layanan Samba & PrakosoDrive
 for svc in "${SERVICES_TO_RESUME[@]}"; do
     log "Menyalakan kembali ${svc}..."
     systemctl start "${svc}"

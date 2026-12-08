@@ -1,5 +1,5 @@
 [Unit]
-Description=Personal Vault FileBrowser (Tailscale-Only Non-Root Service)
+Description=PrakosoDrive Personal Cloud Storage (Isolated Non-Root Vault Service)
 After=network-online.target tailscaled.service
 Wants=network-online.target tailscaled.service
 ConditionPathIsMountPoint=/srv/ag/personal
@@ -8,19 +8,22 @@ ConditionPathIsMountPoint=/srv/ag/personal
 Type=simple
 User=ag-vault
 Group=ag-vault
-WorkingDirectory=/var/lib/ag-filebrowser
-ExecStart=/opt/ag/bin/run_filebrowser_tailscale.sh
+WorkingDirectory=/var/lib/ag-prakosodrive
+Environment=AG_PRAKOSODRIVE_PORT=8484
+Environment=AG_PRAKOSODRIVE_ROOT=/srv/ag/personal
+Environment=AG_PRAKOSODRIVE_DB=/var/lib/ag-prakosodrive/drive.db
+ExecStart=/opt/ag/bin/run_prakosodrive.sh
 Restart=on-failure
 RestartSec=10
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
-ReadWritePaths=/srv/ag/personal /var/lib/ag-filebrowser
+ReadWritePaths=/srv/ag/personal /var/lib/ag-prakosodrive
 InaccessiblePaths=/srv/ag/workspaces /srv/ag/ssd-state
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=ag-filebrowser
+SyslogIdentifier=ag-prakosodrive
 
 [Install]
 WantedBy=multi-user.target

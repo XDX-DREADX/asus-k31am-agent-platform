@@ -6,6 +6,7 @@
 # - scaffolder-cli/      (Pack/unpack & normalisasi manifest di Main Device)
 # - agent-orchestrator/  (Daemon eksekutor job pada HUB_AGENT & LAPTOP_AGENT)
 # - head-control/        (FastAPI Control Plane, SQLite WAL, & Web Dashboard)
+# - PrakosoDrive/        (Personal Cloud Storage keluarga bergaya Glassmorphism di port 8484)
 # - win11-client/        (Tauri Desktop Win11 & Tauri Android APK Main Device)
 # ==============================================================================
 
@@ -48,6 +49,11 @@ node_paths:
 
   personal_vault:
     path: "/srv/ag/personal"
+    subdirs:
+      users: "/srv/ag/personal/users"
+      shared: "/srv/ag/personal/shared"
+      trash: "/srv/ag/personal/.trash"
+      thumbnails: "/srv/ag/personal/.thumbnails"
     allowed_roles:
       - "HUB_AGENT"
     forbidden_roles:
@@ -330,13 +336,13 @@ device_management:
       - "HUB_AGENT"
       - "LAPTOP_AGENT"
       - "MAIN_DEVICE" # Opsional saat aplikasi klien sedang aktif terbuka
-      required_fields:
-        - "device_id"
-        - "status"       # ONLINE | BUSY | MAINTENANCE | SHUTTING_DOWN
-        - "os_type"      # linux | windows
-        - "tailscale_ip"
-        - "is_laptop"
-        - "battery_pct"  # Integer 0..100 wajib diisi jika is_laptop == true, null jika desktop/Hub
+    required_fields:
+      - "device_id"
+      - "status"       # ONLINE | BUSY | MAINTENANCE | SHUTTING_DOWN
+      - "os_type"      # linux | windows
+      - "tailscale_ip"
+      - "is_laptop"
+      - "battery_pct"  # Integer 0..100 wajib diisi jika is_laptop == true, null jika desktop/Hub
 
 # ------------------------------------------------------------------------------
 # 5. Spesifikasi REST API & Server-Sent Events (SSE)
@@ -573,3 +579,47 @@ notifications:
           type: "array"
           items:
             type: "string"
+
+# ------------------------------------------------------------------------------
+# 7. Spesifikasi Layanan PrakosoDrive (Personal Cloud Storage Keluarga)
+# ------------------------------------------------------------------------------
+prakosodrive:
+  sub_monorepo: "PrakosoDrive"
+  replaces: "FileBrowser"
+  systemd_unit: "ag-prakosodrive.service"
+  port: 8484
+  bind_policy: "LAN privat (RFC1918) & interface tailscale0 (tertutup penuh dari internet publik via UFW / Windows Defender Firewall)"
+  runtime_user: "ag-vault"
+  runtime_group: "ag-vault"
+  storage_root: "/srv/ag/personal"
+  directory_layout:
+    users: "/srv/ag/personal/users"
+    shared: "/srv/ag/personal/shared"
+    trash: "/srv/ag/personal/.trash"
+    thumbnails: "/srv/ag/personal/.thumbnails"
+  temp_upload_suffix: ".agpart"
+  database:
+    engine: "SQLite"
+    journal_mode: "WAL"
+    dir: "/var/lib/ag-prakosodrive"
+    path: "/var/lib/ag-prakosodrive/drive.db"
+  isolation:
+    no_new_privileges: true
+    read_write_paths:
+      - "/srv/ag/personal"
+      - "/var/lib/ag-prakosodrive"
+    inaccessible_paths:
+      - "/srv/ag/workspaces"
+      - "/srv/ag/ssd-state"
+    forbidden_users:
+      - "ag-agent"
+    policy: >
+      Berjalan eksklusif sebagai user non-root ag-vault dengan database SQLite WAL
+      terpisah di /var/lib/ag-prakosodrive/drive.db serta terisolasi penuh dari
+      /srv/ag/workspaces dan /srv/ag/ssd-state.
+  safe_shutdown_gate_3:
+    monitored_ports: [445, 8484]
+    monitored_temp_glob: "*.agpart"
+    description: >
+      Safe-Idle Shutdown Gate (Gerbang 3) wajib menahan shutdown selama terdapat
+      koneksi TCP aktif di port 8484 (atau SMB 445) maupun file upload sementara *.agpart.

@@ -95,5 +95,13 @@ Desktop.ini
 !.vscode/extensions.json
 !.vscode/settings.json
 
+# 9. PrakosoDrive (Personal Cloud Storage Keluarga)
+/var/lib/ag-prakosodrive/
+ag-prakosodrive/
+PrakosoDrive/frontend/dist/
+*.agpart
+!PrakosoDrive/design/stitch/
+!PrakosoDrive/design/stitch/.gitkeep
+
 # Pastikan penanda struktur folder tetap terlacak
 !.gitkeep

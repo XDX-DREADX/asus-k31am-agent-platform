@@ -34,6 +34,9 @@ AG_WORKSPACES_ACTIVE="${AG_WORKSPACES_ACTIVE:-/srv/ag/workspaces/active}"
 AG_WORKSPACES_OUTBOX="${AG_WORKSPACES_OUTBOX:-/srv/ag/workspaces/outbox}"
 AG_SSD_STATE_ROOT="${AG_SSD_STATE_ROOT:-/srv/ag/ssd-state}"
 AG_SQLITE_DB_PATH="${AG_SQLITE_DB_PATH:-/srv/ag/ssd-state/hub.db}"
+AG_PERSONAL_VAULT_PATH="${AG_PERSONAL_VAULT_PATH:-/srv/ag/personal}"
+AG_PRAKOSODRIVE_STATE_DIR="${AG_PRAKOSODRIVE_STATE_DIR:-/var/lib/ag-prakosodrive}"
+AG_PRAKOSODRIVE_PORT="${AG_PRAKOSODRIVE_PORT:-8484}"
 
 RUNTIME_STATE_DIR="${AG_SSD_STATE_ROOT}/runtime"
 STREAK_FILE="${RUNTIME_STATE_DIR}/idle_clean_streak.state"
@@ -325,11 +328,11 @@ gate_2_no_active_jobs() {
     return 0
 }
 
-# --- GERBANG 3: Tidak Ada Sesi SSH, Samba SMB3 (:445), atau FileBrowser (:8484) ---
+# --- GERBANG 3: Tidak Ada Sesi SSH, Samba SMB3 (:445), PrakosoDrive (:8484), atau Upload *.agpart ---
 gate_3_no_remote_or_vault_sessions() {
     if command -v ss >/dev/null 2>&1; then
         local active_conns
-        active_conns="$(ss -Htan state established '( sport = :22 or sport = :445 or sport = :8484 )' 2>/dev/null | wc -l)"
+        active_conns="$(ss -Htan state established "( sport = :22 or sport = :445 or sport = :${AG_PRAKOSODRIVE_PORT} )" 2>/dev/null | wc -l)"
         if (( active_conns > 0 )); then
             return 1
         fi
@@ -338,6 +341,23 @@ gate_3_no_remote_or_vault_sessions() {
     # Cek juga login terminal pts remote via `who`
     if who 2>/dev/null | grep -Eq 'pts/[0-9]+.*\([0-9a-fA-F.:]+\)'; then
         return 1
+    fi
+
+    # Cek file upload sementara *.agpart milik PrakosoDrive
+    local vault_dir agpart_found
+    for vault_dir in "${AG_PERSONAL_VAULT_PATH}" "${AG_PRAKOSODRIVE_STATE_DIR}"; do
+        if [[ -d "${vault_dir}" && -r "${vault_dir}" ]]; then
+            agpart_found="$(find "${vault_dir}" -type f -name '*.agpart' -print -quit 2>/dev/null || true)"
+            if [[ -n "${agpart_found}" ]]; then
+                return 1
+            fi
+        fi
+    done
+
+    if [[ -e "${AG_PERSONAL_VAULT_PATH}" && ! -r "${AG_PERSONAL_VAULT_PATH}" && -x "/opt/ag/bin/check_vault_agpart.sh" ]]; then
+        if ! sudo -n -u ag-vault /opt/ag/bin/check_vault_agpart.sh >/dev/null 2>&1; then
+            return 1
+        fi
     fi
     return 0
 }
@@ -379,7 +399,7 @@ if ! gate_2_no_active_jobs; then
 fi
 
 if ! gate_3_no_remote_or_vault_sessions; then
-    reset_streak "Gerbang 3 gagal: sesi SSH / Samba / FileBrowser aktif"
+    reset_streak "Gerbang 3 gagal: sesi SSH / Samba (:445) / PrakosoDrive (:${AG_PRAKOSODRIVE_PORT}) atau upload *.agpart aktif"
     exit 0
 fi
 

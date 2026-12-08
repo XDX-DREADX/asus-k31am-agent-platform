@@ -102,6 +102,7 @@ $binDir = Join-Path $BaseRoot "bin"
 $wsRoot = Join-Path $BaseRoot "workspaces"
 $ssdRoot = Join-Path $BaseRoot "ssd-state"
 $vaultDir = Join-Path $BaseRoot "personal"
+$prakosoDriveStateDir = Join-Path $BaseRoot "prakosodrive-state"
 
 $dirsToCreate = @(
     $BaseRoot,
@@ -192,6 +193,11 @@ if (-not $DryRun) {
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_SSD_STATE_ROOT" -Value $ssdRoot
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_CHROMIUM_UX_PROFILE_PATH" -Value (Join-Path $ssdRoot "chromium-ux-profile")
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_SQLITE_DB_PATH" -Value (Join-Path $ssdRoot "hub.db")
+    if ($hasVault) {
+        Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PERSONAL_VAULT_PATH" -Value $vaultDir
+        Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PRAKOSODRIVE_PORT" -Value "8484"
+        Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_PRAKOSODRIVE_DB_PATH" -Value (Join-Path $prakosoDriveStateDir "drive.db")
+    }
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_REMOTE_PROTOCOL" -Value $RemoteProtocol
     Set-EnvKvIdempotent -FilePath $agEnvPath -Key "AG_REMOTE_PORT" -Value "$NoVncPort"
     if ($RustDeskId) {
@@ -239,17 +245,21 @@ if ($hasVault) {
         Write-Step "[DRY-RUN] Akan menyiapkan Personal Vault ($vaultDir), NTFS ACL icacls, SMB share, & Defender Firewall."
     } else {
         Write-Step "Menyiapkan Personal Vault di $vaultDir dengan isolasi NTFS ACL..."
-        if (-not (Test-Path -LiteralPath $vaultDir)) {
-            New-Item -ItemType Directory -Path $vaultDir -Force | Out-Null
+        foreach ($vSub in @($vaultDir, (Join-Path $vaultDir "users"), (Join-Path $vaultDir "shared"), (Join-Path $vaultDir ".trash"), (Join-Path $vaultDir ".thumbnails"), $prakosoDriveStateDir)) {
+            if (-not (Test-Path -LiteralPath $vSub)) {
+                New-Item -ItemType Directory -Path $vSub -Force | Out-Null
+            }
         }
-        & icacls.exe $vaultDir /inheritance:r | Out-Null
-        & icacls.exe $vaultDir /grant "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" | Out-Null
         $vaultAcc = Get-LocalUser -Name $VaultUser -ErrorAction SilentlyContinue
-        if ($vaultAcc) {
-            & icacls.exe $vaultDir /grant "${VaultUser}:(OI)(CI)M" | Out-Null
-        }
-        if ($AgentUser -and ($AgentUser -ine $VaultUser) -and ($AgentUser -ine "SYSTEM")) {
-            & icacls.exe $vaultDir /deny "${AgentUser}:(OI)(CI)(W,AD,WD)" | Out-Null
+        foreach ($aclTarget in @($vaultDir, $prakosoDriveStateDir)) {
+            & icacls.exe $aclTarget /inheritance:r | Out-Null
+            & icacls.exe $aclTarget /grant "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" | Out-Null
+            if ($vaultAcc) {
+                & icacls.exe $aclTarget /grant "${VaultUser}:(OI)(CI)M" | Out-Null
+            }
+            if ($AgentUser -and ($AgentUser -ine $VaultUser) -and ($AgentUser -ine "SYSTEM")) {
+                & icacls.exe $aclTarget /deny "${AgentUser}:(OI)(CI)(W,AD,WD)" | Out-Null
+            }
         }
 
         if (Get-Command New-SmbShare -ErrorAction SilentlyContinue) {
@@ -275,6 +285,7 @@ if (-not $DryRun -and (Get-Command New-NetFirewallRule -ErrorAction SilentlyCont
         @{ Name = "AG-Agent-Daemon-8766"; Port = 8766; Enabled = $hasAgent },
         @{ Name = "AG-Head-Control-Hub-8765"; Port = 8765; Enabled = $hasHub },
         @{ Name = "AG-Personal-Vault-SMB-445"; Port = 445; Enabled = $hasVault },
+        @{ Name = "AG-PrakosoDrive-Vault-8484"; Port = 8484; Enabled = $hasVault },
         @{ Name = "AG-Remote-noVNC-6080"; Port = $NoVncPort; Enabled = (-not $SkipRemoteDesktop) },
         @{ Name = "AG-Remote-RDP-3389"; Port = 3389; Enabled = (-not $SkipRemoteDesktop) },
         @{ Name = "AG-Remote-RustDesk-21118"; Port = 21118; Enabled = (-not $SkipRemoteDesktop) }

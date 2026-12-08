@@ -13,7 +13,7 @@
        Mengevaluasi 5 gerbang bersih selama 2 siklus berturut-turut:
        - Gerbang 1: Hub API / SQLite tidak ada job aktif
        - Gerbang 2: Tidak ada mutasi file di workspaces\ dalam 10 menit terakhir
-       - Gerbang 3: Get-SmbOpenFile kosong
+       - Gerbang 3: Get-SmbOpenFile kosong, tidak ada koneksi aktif di port 8484 (PrakosoDrive), dan tidak ada file *.agpart
        - Gerbang 4: Tidak ada proses zip/7z/robocopy/ag-pack/ag-unpack/ag-worker
        - Gerbang 5: power_hold.lock / hold_awake_until tidak aktif
 #>
@@ -57,6 +57,9 @@ $baseRoot = if ($cfg["AG_SSD_STATE_ROOT"]) { Split-Path -Parent $cfg["AG_SSD_STA
 $wsActive = if ($cfg["AG_WORKSPACES_ACTIVE"]) { $cfg["AG_WORKSPACES_ACTIVE"] } else { Join-Path $baseRoot "workspaces\active" }
 $wsOutbox = if ($cfg["AG_WORKSPACES_OUTBOX"]) { $cfg["AG_WORKSPACES_OUTBOX"] } else { Join-Path $baseRoot "workspaces\outbox" }
 $ssdRoot = if ($cfg["AG_SSD_STATE_ROOT"]) { $cfg["AG_SSD_STATE_ROOT"] } else { Join-Path $baseRoot "ssd-state" }
+$vaultDir = if ($cfg["AG_PERSONAL_VAULT_PATH"]) { $cfg["AG_PERSONAL_VAULT_PATH"] } else { Join-Path $baseRoot "personal" }
+$prakosoDrivePort = if ($cfg["AG_PRAKOSODRIVE_PORT"]) { [int]$cfg["AG_PRAKOSODRIVE_PORT"] } else { 8484 }
+$prakosoDriveStateDir = if ($cfg["AG_PRAKOSODRIVE_DB_PATH"]) { Split-Path -Parent $cfg["AG_PRAKOSODRIVE_DB_PATH"] } else { Join-Path $baseRoot "prakosodrive-state" }
 $runtimeDir = Join-Path $ssdRoot "runtime"
 if (-not (Test-Path -LiteralPath $runtimeDir)) {
     New-Item -ItemType Directory -Path $runtimeDir -Force | Out-Null
@@ -142,15 +145,35 @@ if (Test-Path -LiteralPath $wsActive) {
     if ($recentFiles.Count -gt 0) { $gate2NoRecentIo = $false }
 }
 
-$gate3NoSmbOpen = $true
+$gate3NoVaultTransfer = $true
 if (Get-Command Get-SmbOpenFile -ErrorAction SilentlyContinue) {
     try {
         $openSmb = @(Get-SmbOpenFile -ErrorAction SilentlyContinue)
-        if ($openSmb.Count -gt 0) { $gate3NoSmbOpen = $false }
+        if ($openSmb.Count -gt 0) { $gate3NoVaultTransfer = $false }
     } catch {
-        $gate3NoSmbOpen = $true
+        # Best effort
     }
 }
+if ($gate3NoVaultTransfer -and (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue)) {
+    try {
+        $driveConns = @(Get-NetTCPConnection -LocalPort $prakosoDrivePort -State Established -ErrorAction SilentlyContinue)
+        if ($driveConns.Count -gt 0) { $gate3NoVaultTransfer = $false }
+    } catch {
+        # Best effort
+    }
+}
+if ($gate3NoVaultTransfer) {
+    foreach ($vPath in @($vaultDir, $prakosoDriveStateDir)) {
+        if ($vPath -and (Test-Path -LiteralPath $vPath)) {
+            $agPartFiles = @(Get-ChildItem -LiteralPath $vPath -Filter "*.agpart" -Recurse -File -Force -ErrorAction SilentlyContinue | Select-Object -First 1)
+            if ($agPartFiles.Count -gt 0) {
+                $gate3NoVaultTransfer = $false
+                break
+            }
+        }
+    }
+}
+$gate3NoSmbOpen = $gate3NoVaultTransfer
 
 $gate4NoPackProc = $true
 $busyProcs = @(Get-Process -Name "zip","7z","robocopy","ag-pack","ag-unpack","ag-worker" -ErrorAction SilentlyContinue)
@@ -182,11 +205,12 @@ if ($allClean -and $newStreak -ge 2) {
     AllClean = $allClean
     Streak   = $newStreak
     Gates    = @{
-        HubIdle    = $gate1HubIdle
-        NoRecentIo = $gate2NoRecentIo
-        NoSmbOpen  = $gate3NoSmbOpen
-        NoPackProc = $gate4NoPackProc
-        NoHold     = $gate5NoPowerHold
+        HubIdle         = $gate1HubIdle
+        NoRecentIo      = $gate2NoRecentIo
+        NoSmbOpen       = $gate3NoSmbOpen
+        NoVaultTransfer = $gate3NoVaultTransfer
+        NoPackProc      = $gate4NoPackProc
+        NoHold          = $gate5NoPowerHold
     }
     DryRun   = [bool]$DryRun.IsPresent
 }

@@ -12,5 +12,7 @@ Defaults:ag-agent secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 
 Cmnd_Alias AG_NETWORK_CMDS = /usr/bin/nmcli
 Cmnd_Alias AG_POWER_CMDS   = /usr/bin/systemctl poweroff
+Cmnd_Alias AG_VAULT_GATE   = /opt/ag/bin/check_vault_agpart.sh ""
 
 ag-agent ALL=(root) NOPASSWD: NOEXEC: AG_NETWORK_CMDS, AG_POWER_CMDS
+ag-agent ALL=(ag-vault) NOPASSWD: NOEXEC: AG_VAULT_GATE

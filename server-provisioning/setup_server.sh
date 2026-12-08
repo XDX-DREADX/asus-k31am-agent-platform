@@ -4,7 +4,7 @@
 # Monorepo: asus-k31am-agent-platform (Sinkron dengan shared/contract.yaml)
 #
 # Profil yang didukung:
-#   --profile hub-k31am     : ASUS K31AM-J (HUB_AGENT + Personal Vault + Samba SMB3 + FileBrowser Tailscale)
+#   --profile hub-k31am     : ASUS K31AM-J (HUB_AGENT + Personal Vault + Samba SMB3 + PrakosoDrive :8484)
 #   --profile laptop-agent  : Laptop bekas (LAPTOP_AGENT murni tanpa Vault + Lid Ignore + TLP 60%-80%)
 #
 # Argumen opsional:
@@ -477,6 +477,9 @@ configure_ufw_firewall() {
 
     # Izinkan seluruh komunikasi terenkripsi di dalam mesh tailscale0
     ufw allow in on tailscale0 comment 'AG Tailscale Mesh'
+    if [[ "${ROLE_VAULT}" == "true" ]]; then
+        ufw allow in on tailscale0 to any port 8484 proto tcp comment 'AG Tailscale PrakosoDrive Vault'
+    fi
 
     # Izinkan akses dari subnet LAN lokal (RFC1918) untuk SSH & FastAPI Hub (:8765)
     local lan_cidr
@@ -487,6 +490,7 @@ configure_ufw_firewall() {
         fi
         if [[ "${ROLE_VAULT}" == "true" ]]; then
             ufw allow from "${lan_cidr}" to any port 445 proto tcp comment 'AG LAN Samba SMB3 Vault'
+            ufw allow from "${lan_cidr}" to any port 8484 proto tcp comment 'AG LAN PrakosoDrive Vault'
         fi
         if [[ "${ENABLE_REMOTE_DESKTOP}" == "true" ]]; then
             ufw allow from "${lan_cidr}" to any port "${NOVNC_PORT}" proto tcp comment 'AG LAN noVNC Remote Desktop'
@@ -504,7 +508,23 @@ configure_ufw_firewall() {
 configure_security_network_and_shutdown_gate() {
     log "6. Memasang aturan sudoers minimal, failover nmcli, dan Safe-Idle Shutdown Gate..."
 
-    # a) Validasi & pasang /etc/sudoers.d/ag-platform (hanya nmcli & systemctl poweroff)
+    # a) Helper read-only & aturan /etc/sudoers.d/ag-platform (nmcli, poweroff, vault *.agpart gate)
+    cat > "${AG_BIN_DIR}/check_vault_agpart.sh" <<'EOF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+for d in "/srv/ag/personal" "/var/lib/ag-prakosodrive"; do
+    if [[ -d "${d}" ]]; then
+        found="$(find "${d}" -type f -name '*.agpart' -print -quit 2>/dev/null || true)"
+        if [[ -n "${found}" ]]; then
+            exit 1
+        fi
+    fi
+done
+exit 0
+EOF
+    chown root:root "${AG_BIN_DIR}/check_vault_agpart.sh"
+    chmod 0755 "${AG_BIN_DIR}/check_vault_agpart.sh"
+
     local sudoers_src="${SCRIPT_DIR}/configs/sudoers-ag-platform"
     local sudoers_dst="/etc/sudoers.d/ag-platform"
     visudo -cf "${sudoers_src}"
@@ -615,6 +635,11 @@ provision_profile_hub_k31am() {
     fi
     step "Isolasi Personal Vault terverifikasi: '${AGENT_USER}' TIDAK memiliki izin tulis ke /srv/ag/personal."
 
+    mkdir -p /srv/ag/personal/{users,shared,.trash,.thumbnails}
+    chown "${VAULT_USER}:${VAULT_GROUP}" /srv/ag/personal/{users,shared,.trash,.thumbnails}
+    chmod 0750 /srv/ag/personal/{users,shared,.trash,.thumbnails}
+    step "Struktur direktori PrakosoDrive siap di /srv/ag/personal/{users,shared,.trash,.thumbnails}."
+
     # c) Inisialisasi Database SQLite WAL Hub (/srv/ag/ssd-state/hub.db)
     local hub_db="/srv/ag/ssd-state/hub.db"
     runuser -u "${AGENT_USER}" -- sqlite3 "${hub_db}" < "${AG_ETC_DIR}/schema.sql"
@@ -633,77 +658,40 @@ provision_profile_hub_k31am() {
     systemctl enable --now smbd.service nmbd.service
     step "Samba SMB3 LAN aktif untuk share [PersonalVault] (set password SMB dengan: sudo smbpasswd -a ${VAULT_USER})."
 
-    # e) Instalasi & Konfigurasi FileBrowser (Non-Root, Akses Luar Rumah via Tailscale)
-    if ! command -v filebrowser >/dev/null 2>&1; then
-        local arch fb_arch
-        arch="$(dpkg --print-architecture)"
-        case "${arch}" in
-            amd64) fb_arch="linux-amd64" ;;
-            arm64) fb_arch="linux-arm64" ;;
-            *)     fb_arch="" ;;
-        esac
+    # e) Persiapan Infrastruktur Layanan PrakosoDrive (Port 8484, Non-Root ag-vault)
+    systemctl disable --now ag-filebrowser.service 2>/dev/null || true
+    rm -f /etc/systemd/system/ag-filebrowser.service
 
-        if [[ -n "${fb_arch}" ]]; then
-            step "Mengunduh binary FileBrowser (${fb_arch})..."
-            local tmp_fb
-            tmp_fb="$(mktemp -d)"
-            if curl -fsSL "https://github.com/filebrowser/filebrowser/releases/latest/download/${fb_arch}-filebrowser.tar.gz" \
-                -o "${tmp_fb}/fb.tar.gz"; then
-                tar -xzf "${tmp_fb}/fb.tar.gz" -C "${tmp_fb}"
-                install -m 0755 "${tmp_fb}/filebrowser" /usr/local/bin/filebrowser
-            else
-                warn "Gagal mengunduh FileBrowser (periksa koneksi internet); unit tetap disiapkan."
-            fi
-            rm -rf "${tmp_fb}"
-        fi
-    fi
+    mkdir -p /var/lib/ag-prakosodrive
+    chown -R "${VAULT_USER}:${VAULT_GROUP}" /var/lib/ag-prakosodrive
+    chmod 0750 /var/lib/ag-prakosodrive
 
-    mkdir -p /var/lib/ag-filebrowser
-    chown -R "${VAULT_USER}:${VAULT_GROUP}" /var/lib/ag-filebrowser
-    chmod 0750 /var/lib/ag-filebrowser
-
-    # Wrapper yang memastikan FileBrowser HANYA bind ke IP Tailscale (atau 127.0.0.1 jika belum login)
-    cat > "${AG_BIN_DIR}/run_filebrowser_tailscale.sh" <<'EOF'
+    cat > "${AG_BIN_DIR}/run_prakosodrive.sh" <<'EOF'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-FB_DB="/var/lib/ag-filebrowser/filebrowser.db"
-VAULT_ROOT="/srv/ag/personal"
-FB_PORT="${AG_FILEBROWSER_PORT:-8484}"
+export AG_PRAKOSODRIVE_PORT="${AG_PRAKOSODRIVE_PORT:-8484}"
+export AG_PRAKOSODRIVE_ROOT="${AG_PRAKOSODRIVE_ROOT:-/srv/ag/personal}"
+export AG_PRAKOSODRIVE_DB="${AG_PRAKOSODRIVE_DB:-/var/lib/ag-prakosodrive/drive.db}"
 
-TS_IP="$(tailscale ip -4 2>/dev/null | head -n 1 || true)"
-if [[ -z "${TS_IP}" ]]; then
-    TS_IP="127.0.0.1"
+if [[ -x "/opt/ag/prakosodrive/.venv/bin/prakosodrive" ]]; then
+    exec /opt/ag/prakosodrive/.venv/bin/prakosodrive
+elif command -v prakosodrive >/dev/null 2>&1; then
+    exec "$(command -v prakosodrive)"
 fi
 
-exec /usr/local/bin/filebrowser \
-    --database "${FB_DB}" \
-    --root "${VAULT_ROOT}" \
-    --address "${TS_IP}" \
-    --port "${FB_PORT}"
+echo "[ag-prakosodrive] Binary PrakosoDrive belum terpasang di /opt/ag/prakosodrive/.venv/bin/prakosodrive." >&2
+exit 1
 EOF
-    chmod 0755 "${AG_BIN_DIR}/run_filebrowser_tailscale.sh"
+    chmod 0755 "${AG_BIN_DIR}/run_prakosodrive.sh"
 
-    if command -v filebrowser >/dev/null 2>&1 && [[ ! -f /var/lib/ag-filebrowser/filebrowser.db ]]; then
-        local init_pw
-        init_pw="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)"
-        runuser -u "${VAULT_USER}" -- /usr/local/bin/filebrowser config init \
-            --database /var/lib/ag-filebrowser/filebrowser.db >/dev/null
-        runuser -u "${VAULT_USER}" -- /usr/local/bin/filebrowser users add vaultadmin "${init_pw}" \
-            --perm.admin \
-            --database /var/lib/ag-filebrowser/filebrowser.db >/dev/null
-        cat > "${AG_ETC_DIR}/filebrowser-initial-credentials.txt" <<EOF
-username=vaultadmin
-password=${init_pw}
-note=Segera ganti password setelah login pertama melalui IP Tailscale port 8484, lalu hapus file ini.
-EOF
-        chmod 0600 "${AG_ETC_DIR}/filebrowser-initial-credentials.txt"
-    fi
-
-    install -m 0644 "${SCRIPT_DIR}/configs/ag-filebrowser.service" /etc/systemd/system/ag-filebrowser.service
+    install -m 0644 "${SCRIPT_DIR}/configs/ag-prakosodrive.service" /etc/systemd/system/ag-prakosodrive.service
     systemctl daemon-reload
-    if command -v filebrowser >/dev/null 2>&1; then
-        systemctl enable --now ag-filebrowser.service
+    systemctl enable ag-prakosodrive.service
+    if [[ -x "/opt/ag/prakosodrive/.venv/bin/prakosodrive" ]] || command -v prakosodrive >/dev/null 2>&1; then
+        systemctl restart ag-prakosodrive.service
+    else
+        step "Unit ag-prakosodrive.service terdaftar (menunggu instalasi runtime PrakosoDrive)."
     fi
 
     # f) Konfigurasi identitas role di /etc/ag/ag.env
@@ -711,6 +699,8 @@ EOF
     upsert_env_kv "${AG_ENV_FILE}" "AG_IS_LAPTOP" "false"
     upsert_env_kv "${AG_ENV_FILE}" "AG_ENABLE_PERSONAL_VAULT" "true"
     upsert_env_kv "${AG_ENV_FILE}" "AG_PERSONAL_VAULT_PATH" "/srv/ag/personal"
+    upsert_env_kv "${AG_ENV_FILE}" "AG_PRAKOSODRIVE_PORT" "8484"
+    upsert_env_kv "${AG_ENV_FILE}" "AG_PRAKOSODRIVE_DB_PATH" "/var/lib/ag-prakosodrive/drive.db"
     upsert_env_kv "${AG_ENV_FILE}" "AG_SQLITE_DB_PATH" "/srv/ag/ssd-state/hub.db"
 }
 
@@ -724,7 +714,7 @@ provision_profile_laptop_agent() {
     if [[ -d /srv/ag/personal ]] && ! mountpoint -q /srv/ag/personal; then
         rmdir /srv/ag/personal 2>/dev/null || warn "/srv/ag/personal ditemukan pada laptop-agent; kontrak melarang Personal Vault di role ini!"
     fi
-    step "Melewati instalasi Personal Vault, Samba, dan FileBrowser (worker murni)."
+    step "Melewati instalasi Personal Vault, Samba, dan PrakosoDrive (worker murni)."
 
     # b) Atur HandleLidSwitch=ignore agar laptop tetap hidup saat layar ditutup
     upsert_conf_setting /etc/systemd/logind.conf "HandleLidSwitch" "ignore"
