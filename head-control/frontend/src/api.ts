@@ -149,8 +149,8 @@ export class HubApiClient {
   async createJob(payload: {
     project_name: string;
     target_device_id: string;
-    stack: 'nodejs' | 'python' | 'flutter';
-    package_manager: 'npm' | 'pnpm' | 'pip' | 'uv' | 'dart' | 'flutter';
+    stack: 'auto' | 'nodejs' | 'python' | 'flutter';
+    package_manager: 'auto' | 'npm' | 'pnpm' | 'pip' | 'uv' | 'dart' | 'flutter';
     prompt: string;
     ux_enabled: boolean;
     ux_provider: 'stitch' | 'ux_pilot';
@@ -160,6 +160,44 @@ export class HubApiClient {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+    });
+  }
+
+  async createHandoffJob(formData: FormData): Promise<JobItem> {
+    const url = `${this.baseUrl.replace(/\/+$/, '')}/api/jobs/handoff`;
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (this.bearerToken) {
+      headers.Authorization = `Bearer ${this.bearerToken}`;
+    }
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    if (!resp.ok) {
+      let detail = `HTTP ${resp.status}`;
+      try {
+        const errJson = (await resp.json()) as { detail?: string; error?: string };
+        detail = errJson.detail || errJson.error || detail;
+      } catch {
+        // ignore JSON parse error
+      }
+      throw new Error(detail);
+    }
+    return (await resp.json()) as JobItem;
+  }
+
+  async cancelJob(jobId: string, reason = 'Cancelled by operator'): Promise<JobItem> {
+    return this.request(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  async deleteJob(jobId: string): Promise<{ deleted: boolean; job_id: string }> {
+    return this.request(`/api/jobs/${encodeURIComponent(jobId)}`, {
+      method: 'DELETE',
     });
   }
 

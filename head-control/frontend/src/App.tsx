@@ -158,7 +158,7 @@ export const App: React.FC = () => {
     (d) => d.status === 'ONLINE' || d.status === 'BUSY'
   ).length;
   const activeJobsCount = jobs.filter(
-    (j) => !['DONE', 'FAILED_INTEGRITY_HALT'].includes(j.state)
+    (j) => !['DONE', 'CANCELLED', 'FAILED_INTEGRITY_HALT'].includes(j.state)
   ).length;
 
   const uxPolicy = snapshot?.ux_policy || {

@@ -128,7 +128,7 @@ if ($cfg["AG_HUB_BASE_URL"] -and $cfg["AG_DEVICE_BEARER_TOKEN"]) {
     try {
         $hdr = @{ Authorization = "Bearer $($cfg['AG_DEVICE_BEARER_TOKEN'])" }
         $jobsResp = Invoke-RestMethod -Uri "$($cfg['AG_HUB_BASE_URL'])/api/jobs" -Headers $hdr -TimeoutSec 5
-        $activeJobs = @($jobsResp.jobs | Where-Object { $_.state -notin @("DONE", "FAILED_INTEGRITY_HALT", "READY_FOR_PULL") })
+        $activeJobs = @($jobsResp.jobs | Where-Object { $_.state -notin @("DONE", "FAILED_INTEGRITY_HALT", "READY_FOR_PULL", "CANCELLED") })
         if ($activeJobs.Count -gt 0) { $gate1HubIdle = $false }
     } catch {
         $gate1HubIdle = $true

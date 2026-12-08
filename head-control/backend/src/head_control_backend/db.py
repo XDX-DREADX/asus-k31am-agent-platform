@@ -66,6 +66,97 @@ class HubDatabase:
                     "ALTER TABLE devices ADD COLUMN remote_port INTEGER NOT NULL DEFAULT 6080"
                 )
 
+            # Migrasi idempotent tabel jobs apabila CHECK constraint lama belum memuat CANCELLED / auto / job_type
+            jobs_ddl_row = conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='jobs'"
+            ).fetchone()
+            jobs_ddl = str(jobs_ddl_row["sql"] or "") if jobs_ddl_row else ""
+            if jobs_ddl and (
+                "'CANCELLED'" not in jobs_ddl
+                or "'auto'" not in jobs_ddl
+                or "job_type" not in jobs_ddl
+            ):
+                job_cols = {
+                    str(r["name"]) for r in conn.execute("PRAGMA table_info(jobs)").fetchall()
+                }
+                jt_expr = "job_type" if "job_type" in job_cols else "'new_project'"
+                sc_expr = (
+                    "source_conversation_id" if "source_conversation_id" in job_cols else "NULL"
+                )
+                conn.execute("PRAGMA foreign_keys = OFF;")
+                conn.executescript(
+                    f"""
+                    DROP TRIGGER IF EXISTS trg_jobs_updated_at;
+                    CREATE TABLE jobs_migrated (
+                        job_id                  TEXT PRIMARY KEY,
+                        project_name            TEXT NOT NULL,
+                        job_type                TEXT NOT NULL DEFAULT 'new_project' CHECK (
+                                                    job_type IN ('new_project', 'handoff')
+                                                ),
+                        source_conversation_id  TEXT,
+                        submitted_by_device_id  TEXT REFERENCES devices(device_id) ON DELETE SET NULL,
+                        target_device_id        TEXT REFERENCES devices(device_id) ON DELETE SET NULL,
+                        stack                   TEXT NOT NULL CHECK (
+                                                    stack IN ('auto', 'nodejs', 'python', 'flutter')
+                                                ),
+                        package_manager         TEXT NOT NULL CHECK (
+                                                    package_manager IN ('auto', 'npm', 'pnpm', 'pip', 'uv', 'dart', 'flutter')
+                                                ),
+                        state                   TEXT NOT NULL DEFAULT 'QUEUED' CHECK (
+                                                    state IN (
+                                                        'QUEUED', 'UNPACKING', 'UX_DESIGNING',
+                                                        'WAITING_PLAN_APPROVAL', 'CODING', 'TESTING',
+                                                        'PACKING', 'READY_FOR_PULL', 'DONE',
+                                                        'FAILED_INTEGRITY_HALT', 'SESSION_EXPIRED', 'CANCELLED'
+                                                    )
+                                                ),
+                        requires_ux_design      INTEGER NOT NULL DEFAULT 0 CHECK (requires_ux_design IN (0, 1)),
+                        manifest_json           TEXT NOT NULL,
+                        inbox_archive_path      TEXT,
+                        inbox_sha256            TEXT,
+                        active_workspace_path   TEXT,
+                        outbox_archive_path     TEXT,
+                        outbox_sha256           TEXT,
+                        plan_summary            TEXT,
+                        plan_approved_by        TEXT REFERENCES devices(device_id) ON DELETE SET NULL,
+                        plan_approved_at        TEXT,
+                        error_code              TEXT,
+                        error_message           TEXT,
+                        retry_count             INTEGER NOT NULL DEFAULT 0 CHECK (retry_count >= 0),
+                        created_at              TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+                        started_at              TEXT,
+                        completed_at            TEXT,
+                        updated_at              TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+                        CHECK (
+                            (stack = 'auto'    AND package_manager = 'auto')
+                            OR (stack = 'nodejs'  AND package_manager IN ('npm', 'pnpm'))
+                            OR (stack = 'python'  AND package_manager IN ('pip', 'uv'))
+                            OR (stack = 'flutter' AND package_manager IN ('dart', 'flutter'))
+                        )
+                    );
+                    INSERT INTO jobs_migrated (
+                        job_id, project_name, job_type, source_conversation_id,
+                        submitted_by_device_id, target_device_id, stack, package_manager,
+                        state, requires_ux_design, manifest_json, inbox_archive_path,
+                        inbox_sha256, active_workspace_path, outbox_archive_path, outbox_sha256,
+                        plan_summary, plan_approved_by, plan_approved_at, error_code, error_message,
+                        retry_count, created_at, started_at, completed_at, updated_at
+                    )
+                    SELECT
+                        job_id, project_name, {jt_expr}, {sc_expr},
+                        submitted_by_device_id, target_device_id, stack, package_manager,
+                        state, requires_ux_design, manifest_json, inbox_archive_path,
+                        inbox_sha256, active_workspace_path, outbox_archive_path, outbox_sha256,
+                        plan_summary, plan_approved_by, plan_approved_at, error_code, error_message,
+                        retry_count, created_at, started_at, completed_at, updated_at
+                    FROM jobs;
+                    DROP TABLE jobs;
+                    ALTER TABLE jobs_migrated RENAME TO jobs;
+                    """
+                )
+                conn.executescript(schema_sql)
+                conn.execute("PRAGMA foreign_keys = ON;")
+
             # Seed system_flags tambahan untuk UI Head Control
             extra_flags = [
                 ("ux_auto_enabled", "true", "boolean", "Default Enable Full-Auto UX Designing"),

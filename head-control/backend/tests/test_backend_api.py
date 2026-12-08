@@ -354,6 +354,125 @@ def test_remote_desktop_session_endpoint_and_ws_token_enforcement(tmp_path: Path
     assert ws_err.value.code == 4401
 
 
+def test_cancel_delete_handoff_zip_slip_and_auto_stack(tmp_path: Path) -> None:
+    import hashlib
+    import io
+    import zipfile
+
+    client, _, ntfy_messages = _build_test_client(tmp_path)
+    hub_auth = {"Authorization": "Bearer hub_bootstrap_secret_token_test"}
+
+    # 1. Buat job dengan stack='auto' ("Choose the Best") lalu cancel QUEUED -> CANCELLED -> DELETE
+    j_auto = client.post(
+        "/api/jobs",
+        json={
+            "project_name": "auto-choice-app",
+            "target_device_id": "hub-k31am-test",
+            "stack": "auto",
+            "package_manager": "auto",
+            "prompt": "Build optimal dashboard",
+        },
+        headers=hub_auth,
+    )
+    assert j_auto.status_code == 201
+    auto_id = j_auto.json()["job_id"]
+    assert j_auto.json()["stack"] == "auto"
+
+    # PATCH /api/jobs/{job_id}/stack oleh Agent
+    patch_st = client.patch(
+        f"/api/jobs/{auto_id}/stack",
+        json={"stack": "nodejs", "package_manager": "pnpm"},
+        headers=hub_auth,
+    )
+    assert patch_st.status_code == 200
+    assert patch_st.json()["stack"] == "nodejs"
+
+    # Tidak boleh DELETE job yang masih QUEUED (wajib 409)
+    assert client.delete(f"/api/jobs/{auto_id}", headers=hub_auth).status_code == 409
+
+    # Cancel queue -> CANCELLED -> DELETE 200
+    cancel_q = client.post(
+        f"/api/jobs/{auto_id}/cancel",
+        json={"reason": "No longer needed"},
+        headers=hub_auth,
+    )
+    assert cancel_q.status_code == 200
+    assert cancel_q.json()["state"] == "CANCELLED"
+    assert client.delete(f"/api/jobs/{auto_id}", headers=hub_auth).status_code == 200
+
+    # 2. Handoff upload: tolak Zip Slip & SHA-256 korup sebelum menyentuh inbox
+    bad_zip_buf = io.BytesIO()
+    with zipfile.ZipFile(bad_zip_buf, "w") as zf:
+        zf.writestr("../evil.sh", "echo hacked\n")
+    bad_zip_bytes = bad_zip_buf.getvalue()
+    bad_zip_sha = hashlib.sha256(bad_zip_bytes).hexdigest()
+
+    r_slip = client.post(
+        "/api/jobs/handoff",
+        data={"target_device_id": "hub-k31am-test", "archive_sha256": bad_zip_sha},
+        files={"archive": ("slip.agpack.zip", bad_zip_bytes, "application/zip")},
+        headers=hub_auth,
+    )
+    assert r_slip.status_code == 400
+    assert "Zip Slip" in r_slip.json()["detail"]
+
+    # Handoff upload valid
+    good_buf = io.BytesIO()
+    with zipfile.ZipFile(good_buf, "w") as zf:
+        zf.writestr(
+            "ag-manifest.json",
+            json.dumps(
+                {
+                    "project_name": "halfway-app",
+                    "stack": {"name": "auto", "package_manager": "auto"},
+                    "antigravity_context": {"conversation_id": "conv-mid-123"},
+                }
+            ),
+        )
+        zf.writestr("README.md", "# Halfway\n")
+    good_bytes = good_buf.getvalue()
+    good_sha = hashlib.sha256(good_bytes).hexdigest()
+
+    r_mismatch = client.post(
+        "/api/jobs/handoff",
+        data={"target_device_id": "hub-k31am-test", "archive_sha256": "0" * 64},
+        files={"archive": ("ok.agpack.zip", good_bytes, "application/zip")},
+        headers=hub_auth,
+    )
+    assert r_mismatch.status_code == 400
+
+    r_handoff = client.post(
+        "/api/jobs/handoff",
+        data={
+            "target_device_id": "hub-k31am-test",
+            "archive_sha256": good_sha,
+            "resume_prompt": "Resume task 3",
+        },
+        files={"archive": ("halfway.agpack.zip", good_bytes, "application/zip")},
+        headers=hub_auth,
+    )
+    assert r_handoff.status_code == 201
+    h_data = r_handoff.json()
+    assert h_data["job_type"] == "handoff"
+    assert h_data["source_conversation_id"] == "conv-mid-123"
+    assert h_data["state"] == "QUEUED"
+
+    # Transisi aktif -> Abort Job aktif -> memicu CANCELLED + notifikasi ntfy.sh
+    assert client.post(
+        f"/api/jobs/{h_data['job_id']}/transition",
+        json={"state": "UNPACKING"},
+        headers=hub_auth,
+    ).status_code == 200
+    abort_res = client.post(
+        f"/api/jobs/{h_data['job_id']}/cancel",
+        json={"reason": "Abort active job"},
+        headers=hub_auth,
+    )
+    assert abort_res.status_code == 200
+    assert abort_res.json()["state"] == "CANCELLED"
+    assert any("Dibatalkan" in str(m.get("title", "")) for m in ntfy_messages)
+
+
 def test_security_audit_no_shell_true_or_os_system_in_backend() -> None:
     src_dir = Path(__file__).resolve().parents[1] / "src" / "head_control_backend"
     py_files = list(src_dir.rglob("*.py"))

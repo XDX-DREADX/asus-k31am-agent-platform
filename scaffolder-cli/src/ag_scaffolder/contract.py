@@ -32,6 +32,7 @@ DEFAULT_SCAFFOLD_IGNORE_PATTERNS: tuple[str, ...] = (
 
 # Stack & package manager resmi sesuai shared/contract.yaml
 SUPPORTED_STACKS: dict[str, tuple[str, ...]] = {
+    "auto": ("auto",),
     "nodejs": ("npm", "pnpm"),
     "python": ("pip", "uv"),
     "flutter": ("dart", "flutter"),

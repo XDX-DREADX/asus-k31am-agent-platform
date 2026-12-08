@@ -166,6 +166,7 @@ def pack_project(
         workspace_root=ws_root,
         override_stack=override_stack,
         override_pm=override_pm,
+        allow_auto_fallback=True,
     )
     matcher = ScaffoldIgnoreMatcher.from_workspace(ws_root, extra_patterns=extra_ignore_patterns)
 

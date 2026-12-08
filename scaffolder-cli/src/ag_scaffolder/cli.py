@@ -68,13 +68,13 @@ def build_pack_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--stack",
-        choices=["nodejs", "python", "flutter"],
+        choices=["auto", "nodejs", "python", "flutter"],
         default=None,
         help="Override deteksi otomatis stack.",
     )
     parser.add_argument(
         "--package-manager",
-        choices=["npm", "pnpm", "pip", "uv", "dart", "flutter"],
+        choices=["auto", "npm", "pnpm", "pip", "uv", "dart", "flutter"],
         default=None,
         help="Override deteksi otomatis package manager.",
     )

@@ -44,6 +44,7 @@ PENDING_PAIR_TOKEN_PATH = Path("/etc/ag/pending_pair_token")
 WINDOWS_PENDING_PAIR_TOKEN_PATH = Path(r"C:\ag-platform\pending_pair_token")
 SYSTEM_POWER_HOLD_LOCK = Path("/run/ag/power_hold.lock")
 JOB_DECISION_ROUTE_RE = re.compile(r"^/agent/v1/jobs/([A-Za-z0-9._-]+)/plan-decision$")
+LOCAL_JOB_CANCEL_RE = re.compile(r"^/(?:local|agent/v1)/jobs/([A-Za-z0-9._-]+)/cancel$")
 
 
 class WifiCommandError(Exception):
@@ -236,6 +237,23 @@ class NodeAgentState:
         )
         t.start()
         return True, {"accepted": True, "job_id": spec.job_id, "status": "BUSY"}
+
+    def cancel_job(self, job_id: str, reason: str = "Cancelled by operator") -> dict[str, Any]:
+        """Menghentikan job yang sedang berjalan pada node dan mengembalikan status ke IDLE."""
+        self.worker.cancel_job(job_id, reason)
+        deadline = dt.datetime.now(dt.timezone.utc).timestamp() + 2.0
+        while dt.datetime.now(dt.timezone.utc).timestamp() < deadline:
+            if self.active_job_id != job_id:
+                break
+            threading.Event().wait(0.05)
+        with self._lock:
+            if self._active_job_id == job_id:
+                self._active_job_id = None
+        return {
+            "cancelled": True,
+            "job_id": job_id,
+            "status": self.worker_status,
+        }
 
     # --------------------------------------------------------------------------
     # Operasi Wi-Fi Lintas-OS: `nmcli` (Linux) / `netsh wlan` (Windows)
@@ -576,6 +594,8 @@ def build_agent_http_server(state: NodeAgentState) -> ThreadingHTTPServer:
                     ux_enabled_override=body.get("ux_enabled"),
                     require_plan_approval_override=body.get("require_plan_approval"),
                     conversation_id=body.get("conversation_id"),
+                    job_type=str(body.get("job_type", "new_project")),
+                    resume_prompt=body.get("resume_prompt"),
                 )
                 ok, info = state.dispatch_job_async(spec)
                 self._send_json(
@@ -584,7 +604,14 @@ def build_agent_http_server(state: NodeAgentState) -> ThreadingHTTPServer:
                 )
                 return
 
-            # 2. Keputusan persetujuan / revisi implementation_plan.md
+            # 2b. Pembatalan / Abort Job aktif (`POST /local/jobs/{job_id}/cancel`)
+            match_cancel = LOCAL_JOB_CANCEL_RE.fullmatch(path_only)
+            if match_cancel:
+                target_job_id = match_cancel.group(1)
+                reason = str(body.get("reason", "Cancelled by operator"))
+                res = state.cancel_job(target_job_id, reason=reason)
+                self._send_json(HTTPStatus.OK, res)
+                return
             match_decision = JOB_DECISION_ROUTE_RE.fullmatch(path_only)
             if match_decision:
                 target_job_id = match_decision.group(1)

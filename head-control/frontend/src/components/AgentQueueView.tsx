@@ -84,13 +84,23 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
   const [outboxList, setOutboxList] = useState<OutboxArtifact[]>([]);
   const [sendModalOpen, setSendModalOpen] = useState(false);
 
-  // Form state for "+ Send Project"
+  // Form state for "+ Send Project" (2 Mode Tabs: New Project & Handoff)
+  const [sendTab, setSendTab] = useState<'new' | 'handoff'>('new');
   const [newProjectName, setNewProjectName] = useState('pulse-cli-sync');
-  const [newStack, setNewStack] = useState<'nodejs' | 'python' | 'flutter'>('nodejs');
-  const [newPm, setNewPm] = useState<'npm' | 'pnpm' | 'pip' | 'uv' | 'dart' | 'flutter'>('pnpm');
+  const [newStack, setNewStack] = useState<'auto' | 'nodejs' | 'python' | 'flutter'>('auto');
+  const [newPm, setNewPm] = useState<'auto' | 'npm' | 'pnpm' | 'pip' | 'uv' | 'dart' | 'flutter'>('auto');
   const [newPrompt, setNewPrompt] = useState(
     'Implement SHA-256 manifest verification and atomic delta sync.'
   );
+  const [handoffZipFile, setHandoffZipFile] = useState<File | null>(null);
+  const [handoffShaFile, setHandoffShaFile] = useState<File | null>(null);
+  const [handoffResumePrompt, setHandoffResumePrompt] = useState('');
+  const [copiedHandoffCmd, setCopiedHandoffCmd] = useState(false);
+
+  // State untuk Cancel Queue / Abort Job & Hapus
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+
   const [revisionNote, setRevisionNote] = useState('');
   const [showRevisionInput, setShowRevisionInput] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
@@ -136,9 +146,10 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
     }
   }, [transcript]);
 
-  const handleStackChange = (st: 'nodejs' | 'python' | 'flutter') => {
+  const handleStackChange = (st: 'auto' | 'nodejs' | 'python' | 'flutter') => {
     setNewStack(st);
-    if (st === 'nodejs') setNewPm('pnpm');
+    if (st === 'auto') setNewPm('auto');
+    else if (st === 'nodejs') setNewPm('pnpm');
     else if (st === 'python') setNewPm('uv');
     else setNewPm('flutter');
   };
@@ -158,6 +169,29 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
     setActionBusy(true);
     setFeedbackBanner('');
     try {
+      if (sendTab === 'handoff') {
+        if (!handoffZipFile) {
+          throw new Error('Pilih file arsip .agpack.zip proyek terlebih dahulu.');
+        }
+        const fd = new FormData();
+        fd.append('archive', handoffZipFile);
+        if (handoffShaFile) fd.append('sha256_file', handoffShaFile);
+        fd.append('target_device_id', targetDeviceId);
+        fd.append('resume_prompt', handoffResumePrompt.trim());
+        fd.append('ux_enabled', String(uxAutoEnabled));
+        fd.append('ux_provider', uxProvider);
+        fd.append('auto_approve', String(autoApprove));
+
+        const created = await api.createHandoffJob(fd);
+        setSendModalOpen(false);
+        setHandoffZipFile(null);
+        setHandoffShaFile(null);
+        setHandoffResumePrompt('');
+        await onRefreshAll();
+        onSelectJob(created);
+        return;
+      }
+
       const created = await api.createJob({
         project_name: newProjectName.trim(),
         target_device_id: targetDeviceId,
@@ -177,6 +211,56 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
       setActionBusy(false);
     }
   };
+
+  const handleConfirmCancelJob = async () => {
+    if (!selectedJob) return;
+    setActionBusy(true);
+    setFeedbackBanner('');
+    try {
+      await api.cancelJob(
+        selectedJob.job_id,
+        cancelReason.trim() || 'Cancelled by operator from Head Control UI'
+      );
+      setCancelConfirmOpen(false);
+      setCancelReason('');
+      await onRefreshAll();
+    } catch (err) {
+      setFeedbackBanner(err instanceof Error ? err.message : 'Gagal membatalkan job.');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleDeleteTerminalJob = async () => {
+    if (!selectedJob) return;
+    setActionBusy(true);
+    setFeedbackBanner('');
+    try {
+      await api.deleteJob(selectedJob.job_id);
+      await onRefreshAll();
+    } catch (err) {
+      setFeedbackBanner(err instanceof Error ? err.message : 'Gagal menghapus job dari daftar.');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handoffOneClickCmd = `.\\win11-client\\send_to_k31.ps1 -ProjectDir "<path>" -Mode handoff -TargetDevice ${targetDeviceId}`;
+  const isCancellable =
+    selectedJob !== null &&
+    [
+      'QUEUED',
+      'UNPACKING',
+      'UX_DESIGNING',
+      'WAITING_PLAN_APPROVAL',
+      'CODING',
+      'TESTING',
+      'PACKING',
+      'SESSION_EXPIRED',
+    ].includes(selectedJob.state);
+  const isDeletable =
+    selectedJob !== null &&
+    ['CANCELLED', 'DONE', 'FAILED_INTEGRITY_HALT'].includes(selectedJob.state);
 
   const handlePlanDecision = async (approved: boolean, action: 'approve' | 'revise_ux') => {
     if (!selectedJob) return;
@@ -305,6 +389,30 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
             <span className="material-symbols-outlined text-title-md">add</span>
             <span>Send Project</span>
           </button>
+
+          {isCancellable && (
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={() => setCancelConfirmOpen(true)}
+              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-halt-container border border-halt text-on-halt-container font-label text-label-md hover:opacity-90 disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-title-md">cancel</span>
+              <span>{selectedJob?.state === 'QUEUED' ? 'Cancel Queue' : 'Abort Job'}</span>
+            </button>
+          )}
+
+          {isDeletable && (
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={() => void handleDeleteTerminalJob()}
+              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-surface-elevated border border-border-strong text-on-surface-muted font-label text-label-md hover:text-on-halt-container disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-title-md">delete</span>
+              <span>Hapus dari Daftar</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -374,6 +482,7 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
             </div>
             <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
               job_id: {selectedJob?.job_id || 'ready_to_dispatch'}
+              {selectedJob?.job_type === 'handoff' ? ' · HANDOFF' : ''}
             </span>
           </div>
 
@@ -689,16 +798,16 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
         )}
       </div>
 
-      {/* Modal: + Send Project */}
+      {/* Modal: + Send Project (2 Tab: New Project & Continue / Handoff Project) */}
       {sendModalOpen && (
-        <div className="fixed inset-0 z-40 bg-surface/90 flex items-center justify-center p-gutter-lg">
+        <div className="fixed inset-0 z-40 bg-surface/90 flex items-center justify-center p-gutter-lg overflow-y-auto">
           <form
             onSubmit={handleSendProject}
-            className="w-full max-w-lg bg-surface-elevated border border-border-strong rounded-lg p-gutter-xl flex flex-col gap-gutter-md"
+            className="w-full max-w-xl bg-surface-elevated border border-border-strong rounded-lg p-gutter-xl flex flex-col gap-gutter-md"
           >
             <header className="flex items-center justify-between border-b border-border-subtle pb-gutter-sm">
               <h2 className="font-headline text-headline-md text-on-surface">
-                Dispatch Job to Fleet Node
+                + Send Project to Fleet Node
               </h2>
               <button
                 type="button"
@@ -709,76 +818,194 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
               </button>
             </header>
 
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-on-surface">Project Name</span>
-              <input
-                type="text"
-                required
-                value={newProjectName}
-                onChange={(e) => setNewProjectName(e.target.value)}
-                className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
-              />
-            </label>
-
-            <div className="grid grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface">Stack</span>
-                <select
-                  value={newStack}
-                  onChange={(e) =>
-                    handleStackChange(e.target.value as 'nodejs' | 'python' | 'flutter')
-                  }
-                  className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
-                >
-                  <option value="nodejs">nodejs</option>
-                  <option value="python">python</option>
-                  <option value="flutter">flutter</option>
-                </select>
-              </label>
-
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface">Package Manager</span>
-                <select
-                  value={newPm}
-                  onChange={(e) =>
-                    setNewPm(
-                      e.target.value as 'npm' | 'pnpm' | 'pip' | 'uv' | 'dart' | 'flutter'
-                    )
-                  }
-                  className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
-                >
-                  {newStack === 'nodejs' && (
-                    <>
-                      <option value="pnpm">pnpm</option>
-                      <option value="npm">npm</option>
-                    </>
-                  )}
-                  {newStack === 'python' && (
-                    <>
-                      <option value="uv">uv</option>
-                      <option value="pip">pip</option>
-                    </>
-                  )}
-                  {newStack === 'flutter' && (
-                    <>
-                      <option value="flutter">flutter</option>
-                      <option value="dart">dart</option>
-                    </>
-                  )}
-                </select>
-              </label>
+            {/* 2 Mode Tabs */}
+            <div className="inline-flex self-start rounded bg-surface border border-border-subtle p-0.5">
+              <button
+                type="button"
+                onClick={() => setSendTab('new')}
+                className={`px-gutter-md py-gutter-xs rounded-sm font-label text-label-md ${
+                  sendTab === 'new'
+                    ? 'bg-primary-container text-on-primary-container'
+                    : 'text-on-surface-muted hover:text-on-surface'
+                }`}
+              >
+                New Project
+              </button>
+              <button
+                type="button"
+                onClick={() => setSendTab('handoff')}
+                className={`px-gutter-md py-gutter-xs rounded-sm font-label text-label-md ${
+                  sendTab === 'handoff'
+                    ? 'bg-primary-container text-on-primary-container'
+                    : 'text-on-surface-muted hover:text-on-surface'
+                }`}
+              >
+                Continue / Handoff Project (Setengah Jalan)
+              </button>
             </div>
 
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-on-surface">Agent Task Prompt</span>
-              <textarea
-                rows={3}
-                required
-                value={newPrompt}
-                onChange={(e) => setNewPrompt(e.target.value)}
-                className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-body text-body-sm text-on-surface"
-              />
+              <span className="font-label text-label-md text-on-surface">Target Agent Device</span>
+              <select
+                value={targetDeviceId}
+                onChange={(e) => setTargetDeviceId(e.target.value)}
+                className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
+              >
+                {agentNodes.map((d) => (
+                  <option key={d.device_id} value={d.device_id}>
+                    {d.name} ({d.role} · {d.worker_state})
+                  </option>
+                ))}
+              </select>
             </label>
+
+            {sendTab === 'new' ? (
+              <>
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface">Project Name</span>
+                  <input
+                    type="text"
+                    required
+                    value={newProjectName}
+                    onChange={(e) => setNewProjectName(e.target.value)}
+                    className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md text-on-surface">Framework / Stack</span>
+                    <select
+                      value={newStack}
+                      onChange={(e) =>
+                        handleStackChange(e.target.value as 'auto' | 'nodejs' | 'python' | 'flutter')
+                      }
+                      className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
+                    >
+                      <option value="auto">Choose the Best (Let Agent Decide)</option>
+                      <option value="nodejs">nodejs</option>
+                      <option value="python">python</option>
+                      <option value="flutter">flutter</option>
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md text-on-surface">Package Manager</span>
+                    <select
+                      value={newPm}
+                      disabled={newStack === 'auto'}
+                      onChange={(e) =>
+                        setNewPm(
+                          e.target.value as 'auto' | 'npm' | 'pnpm' | 'pip' | 'uv' | 'dart' | 'flutter'
+                        )
+                      }
+                      className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface disabled:opacity-70"
+                    >
+                      {newStack === 'auto' && <option value="auto">auto (Agent Decide)</option>}
+                      {newStack === 'nodejs' && (
+                        <>
+                          <option value="pnpm">pnpm</option>
+                          <option value="npm">npm</option>
+                        </>
+                      )}
+                      {newStack === 'python' && (
+                        <>
+                          <option value="uv">uv</option>
+                          <option value="pip">pip</option>
+                        </>
+                      )}
+                      {newStack === 'flutter' && (
+                        <>
+                          <option value="flutter">flutter</option>
+                          <option value="dart">dart</option>
+                        </>
+                      )}
+                    </select>
+                  </label>
+                </div>
+
+                {newStack === 'auto' && (
+                  <p className="font-body text-body-sm text-on-surface-muted bg-surface-subtle border border-border-subtle rounded p-gutter-sm">
+                    Agent akan memilih arsitektur &amp; framework paling sesuai saat menyusun{' '}
+                    <code>implementation_plan.md</code>, lalu memperbarui metadata stack ke Hub sebelum coding.
+                  </p>
+                )}
+
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface">Agent Task Prompt</span>
+                  <textarea
+                    rows={3}
+                    required
+                    value={newPrompt}
+                    onChange={(e) => setNewPrompt(e.target.value)}
+                    className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-body text-body-sm text-on-surface"
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md text-on-surface">
+                      Paket `.agpack.zip` (Wajib)
+                    </span>
+                    <input
+                      type="file"
+                      accept=".zip"
+                      required
+                      onChange={(e) => setHandoffZipFile(e.target.files?.[0] || null)}
+                      className="px-gutter-sm py-1.5 rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md text-on-surface">
+                      File `.sha256` (Opsional)
+                    </span>
+                    <input
+                      type="file"
+                      accept=".sha256,.txt"
+                      onChange={(e) => setHandoffShaFile(e.target.files?.[0] || null)}
+                      className="px-gutter-sm py-1.5 rounded bg-surface-terminal border border-border-subtle font-mono text-mono-sm text-on-surface"
+                    />
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface">
+                    Resume Instruction (Catatan Lanjutan Opsional)
+                  </span>
+                  <textarea
+                    rows={2}
+                    value={handoffResumePrompt}
+                    onChange={(e) => setHandoffResumePrompt(e.target.value)}
+                    placeholder="Contoh: Lanjutkan langkah 3 di task.md dan perbaiki unit test API."
+                    className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-body text-body-sm text-on-surface"
+                  />
+                </label>
+
+                <div className="p-gutter-sm rounded bg-surface-subtle border border-border-subtle flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-sm text-on-surface">
+                    1-Klik Perintah Handoff Windows 11 (CLI):
+                  </span>
+                  <div className="flex items-center justify-between gap-gutter-sm bg-surface-terminal border border-border-subtle rounded p-gutter-xs">
+                    <code className="font-mono text-mono-sm text-on-surface-terminal overflow-x-auto whitespace-nowrap">
+                      {handoffOneClickCmd}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(handoffOneClickCmd);
+                        setCopiedHandoffCmd(true);
+                        window.setTimeout(() => setCopiedHandoffCmd(false), 1600);
+                      }}
+                      className="shrink-0 px-gutter-sm py-1 rounded bg-surface-elevated border border-border-subtle font-label text-label-sm text-on-surface hover:bg-surface-hover"
+                    >
+                      {copiedHandoffCmd ? 'Copied!' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
 
             <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-border-subtle">
               <button
@@ -793,10 +1020,62 @@ export const AgentQueueView: React.FC<AgentQueueViewProps> = ({
                 disabled={actionBusy}
                 className="px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg"
               >
-                {actionBusy ? 'Dispatching...' : 'Queue Job'}
+                {actionBusy
+                  ? 'Dispatching...'
+                  : sendTab === 'handoff'
+                  ? 'Upload & Resume Handoff'
+                  : 'Queue Job'}
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Dialog Konfirmasi Cancel Queue / Abort Job */}
+      {cancelConfirmOpen && selectedJob && (
+        <div className="fixed inset-0 z-50 bg-surface/90 flex items-center justify-center p-gutter-lg">
+          <div
+            role="dialog"
+            aria-labelledby="cancel-job-title"
+            className="w-full max-w-md bg-surface-elevated border border-halt rounded-lg p-gutter-xl flex flex-col gap-gutter-md"
+          >
+            <h2 id="cancel-job-title" className="font-headline text-headline-md text-on-surface">
+              {selectedJob.state === 'QUEUED' ? 'Batalkan Antrean Job?' : 'Hentikan Job Aktif?'}
+            </h2>
+            <p className="font-body text-body-sm text-on-surface-muted">
+              Job <strong>{selectedJob.project_name}</strong> ({selectedJob.job_id}) saat ini
+              berstatus <code>{selectedJob.state}</code>.
+              {selectedJob.state !== 'QUEUED' &&
+                ' Node Agent akan menerima sinyal abort dan membebaskan worker kembali ke IDLE.'}
+            </p>
+            <input
+              type="text"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Alasan pembatalan (opsional)"
+              className="px-gutter-md py-gutter-sm rounded bg-surface-terminal border border-border-subtle font-body text-body-sm text-on-surface"
+            />
+            <div className="flex items-center justify-end gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelConfirmOpen(false);
+                  setCancelReason('');
+                }}
+                className="px-gutter-md py-gutter-sm rounded bg-surface-hover border border-border-subtle font-label text-label-md"
+              >
+                Kembali
+              </button>
+              <button
+                type="button"
+                disabled={actionBusy}
+                onClick={() => void handleConfirmCancelJob()}
+                className="px-gutter-md py-gutter-sm rounded bg-halt text-on-halt font-label text-label-md"
+              >
+                {actionBusy ? 'Membatalkan...' : 'Konfirmasi Batalkan'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

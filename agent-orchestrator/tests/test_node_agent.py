@@ -254,6 +254,19 @@ def test_authenticated_local_http_endpoints_wifi_and_shutdown(tmp_path: Path) ->
         with urllib.request.urlopen(req_sd_ok, timeout=5) as resp:
             assert resp.status == 202
         assert any("poweroff" in cmd for cmd in executed_argvs)
+
+        # 6. POST /local/jobs/{job_id}/cancel membebaskan worker ke IDLE
+        req_cancel = urllib.request.Request(
+            f"{base_url}/local/jobs/job_cancel_99/cancel",
+            data=json.dumps({"reason": "Operator aborted"}).encode("utf-8"),
+            headers=auth_headers,
+            method="POST",
+        )
+        with urllib.request.urlopen(req_cancel, timeout=5) as resp:
+            cancel_data = json.loads(resp.read().decode("utf-8"))
+        assert cancel_data["cancelled"] is True
+        assert cancel_data["job_id"] == "job_cancel_99"
+        assert state.worker_status == "IDLE"
     finally:
         server.shutdown()
         server.server_close()

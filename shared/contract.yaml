@@ -100,6 +100,11 @@ manifest_spec:
     on_violation_state: "FAILED_INTEGRITY_HALT"
 
   supported_stacks:
+    auto:
+      label: "Choose the Best (Let Agent Decide)"
+      package_managers:
+        - "auto"
+      description: "Agent menentukan arsitektur, stack, dan package manager terbaik saat menyusun implementation_plan.md."
     nodejs:
       package_managers:
         - "npm"
@@ -137,8 +142,8 @@ manifest_spec:
     source_device_id: "string (device_id dari MAIN_DEVICE pengirim)"
     created_at: "string (ISO-8601 UTC)"
     stack:
-      name: "nodejs | python | flutter"
-      package_manager: "npm | pnpm | pip | uv | dart | flutter"
+      name: "auto | nodejs | python | flutter"
+      package_manager: "auto | npm | pnpm | pip | uv | dart | flutter"
       runtime_version: "string (mis. '>=20', '3.11', '3.24.0')"
     paths:
       workspace_root: "{{WORKSPACE_ROOT}}"
@@ -175,6 +180,7 @@ job_state_machine:
   initial_state: "QUEUED"
   terminal_states:
     - "DONE"
+    - "CANCELLED"
     - "FAILED_INTEGRITY_HALT"
 
   states:
@@ -226,35 +232,47 @@ job_state_machine:
       actor: "AGENT_DEVICE"
       notify_ntfy: true
       description: "Sesi autentikasi Chromium UX profile atau kredensial runtime agent kedaluwarsa; job dijeda hingga sesi diperbarui."
+    CANCELLED:
+      category: "terminal"
+      actor: "MAIN_DEVICE_OR_HUB"
+      notify_ntfy: true
+      description: "Job dibatalkan dari antrean atau dihentikan paksa saat sedang berjalan oleh operator."
 
   allowed_transitions:
     QUEUED:
       - "UNPACKING"
+      - "CANCELLED"
       - "FAILED_INTEGRITY_HALT"
     UNPACKING:
       - "UX_DESIGNING"
       - "WAITING_PLAN_APPROVAL"
       - "CODING"
+      - "CANCELLED"
       - "FAILED_INTEGRITY_HALT"
     UX_DESIGNING:
       - "WAITING_PLAN_APPROVAL"
       - "SESSION_EXPIRED"
+      - "CANCELLED"
       - "FAILED_INTEGRITY_HALT"
     WAITING_PLAN_APPROVAL:
       - "CODING"
       - "UX_DESIGNING"
+      - "CANCELLED"
       - "FAILED_INTEGRITY_HALT"
     CODING:
       - "TESTING"
       - "WAITING_PLAN_APPROVAL"
       - "SESSION_EXPIRED"
+      - "CANCELLED"
       - "FAILED_INTEGRITY_HALT"
     TESTING:
       - "PACKING"
       - "CODING"
+      - "CANCELLED"
       - "FAILED_INTEGRITY_HALT"
     PACKING:
       - "READY_FOR_PULL"
+      - "CANCELLED"
       - "FAILED_INTEGRITY_HALT"
     READY_FOR_PULL:
       - "DONE"
@@ -262,8 +280,10 @@ job_state_machine:
     SESSION_EXPIRED:
       - "UX_DESIGNING"
       - "CODING"
+      - "CANCELLED"
       - "FAILED_INTEGRITY_HALT"
     DONE: []
+    CANCELLED: []
     FAILED_INTEGRITY_HALT: []
 
 # ------------------------------------------------------------------------------
@@ -416,6 +436,22 @@ api_spec:
           path: "/api/jobs/{job_id}/ack-pull"
           allowed_roles: ["MAIN_DEVICE"]
           description: "Konfirmasi integritas SHA-256 setelah pull berhasil; memindahkan state READY_FOR_PULL -> DONE."
+        - method: "POST"
+          path: "/api/jobs/handoff"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Mengunggah paket .agpack.zip + .sha256 proyek setengah jalan (verifikasi SHA-256 & anti-Zip-Slip) untuk dilanjutkan oleh Agent Device."
+        - method: "POST"
+          path: "/api/jobs/{job_id}/cancel"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Membatalkan antrean QUEUED atau menghentikan paksa job aktif di node (POST /local/jobs/{job_id}/cancel) ke status CANCELLED."
+        - method: "DELETE"
+          path: "/api/jobs/{job_id}"
+          allowed_roles: ["MAIN_DEVICE", "HUB_AGENT"]
+          description: "Menghapus job berstatus terminal (CANCELLED, DONE, FAILED_INTEGRITY_HALT) dari daftar antrean."
+        - method: "PATCH"
+          path: "/api/jobs/{job_id}/stack"
+          allowed_roles: ["HUB_AGENT", "LAPTOP_AGENT"]
+          description: "Memperbarui metadata stack & package_manager job setelah agent memutuskan pilihan terbaik pada mode stack='auto'."
 
     system_metrics:
       base_path: "/api/system/metrics"

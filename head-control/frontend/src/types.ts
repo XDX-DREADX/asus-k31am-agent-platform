@@ -73,10 +73,12 @@ export interface PairingTokenResponse {
 export interface JobItem {
   job_id: string;
   project_name: string;
+  job_type?: 'new_project' | 'handoff';
+  source_conversation_id?: string | null;
   submitted_by_device_id: string | null;
   target_device_id: string | null;
-  stack: 'nodejs' | 'python' | 'flutter';
-  package_manager: 'npm' | 'pnpm' | 'pip' | 'uv' | 'dart' | 'flutter';
+  stack: 'auto' | 'nodejs' | 'python' | 'flutter';
+  package_manager: 'auto' | 'npm' | 'pnpm' | 'pip' | 'uv' | 'dart' | 'flutter';
   state:
     | 'QUEUED'
     | 'UNPACKING'
@@ -87,6 +89,7 @@ export interface JobItem {
     | 'PACKING'
     | 'READY_FOR_PULL'
     | 'DONE'
+    | 'CANCELLED'
     | 'FAILED_INTEGRITY_HALT'
     | 'SESSION_EXPIRED';
   requires_ux_design: boolean;

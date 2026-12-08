@@ -270,6 +270,33 @@ def test_e2e_pack_wal_checkpoint_normalize_and_unpack_remap_vscdb_hydrate(tmp_pa
     assert any("pnpm" in Path(cmd[0]).name.lower() and "--prefer-offline" in cmd for cmd in recorded_cmds)
 
 
+def test_pack_and_unpack_auto_stack_choose_the_best(tmp_path: Path) -> None:
+    empty_ws = tmp_path / "auto_ws"
+    empty_ws.mkdir()
+    (empty_ws / "README.md").write_text("# New Idea\n", encoding="utf-8")
+
+    st = detect_project_stack(empty_ws, allow_auto_fallback=True)
+    assert (st.name, st.package_manager) == ("auto", "auto")
+
+    packed = pack_project(
+        workspace_root=empty_ws,
+        output_archive=tmp_path / "auto.agpack.zip",
+        gemini_home=tmp_path / "g_src",
+        override_stack="auto",
+        override_pm="auto",
+    )
+    assert (packed.stack_name, packed.package_manager) == ("auto", "auto")
+
+    dst_ws = tmp_path / "auto_dst"
+    unpacked = unpack_project(
+        archive_path=Path(packed.archive_path),
+        target_dir=dst_ws,
+        gemini_home=tmp_path / "g_dst",
+    )
+    assert unpacked.hydration_command == []
+    assert (dst_ws / "README.md").is_file()
+
+
 def test_security_audit_no_shell_true_or_os_system_in_source() -> None:
     """
     Memindai Abstract Syntax Tree (AST) seluruh file sumber `ag_scaffolder` untuk

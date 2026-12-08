@@ -85,13 +85,17 @@ CREATE INDEX IF NOT EXISTS idx_pairing_tokens_validity
 CREATE TABLE IF NOT EXISTS jobs (
     job_id                  TEXT PRIMARY KEY,
     project_name            TEXT NOT NULL,
+    job_type                TEXT NOT NULL DEFAULT 'new_project' CHECK (
+                                job_type IN ('new_project', 'handoff')
+                            ),
+    source_conversation_id  TEXT,
     submitted_by_device_id  TEXT REFERENCES devices(device_id) ON DELETE SET NULL,
     target_device_id        TEXT REFERENCES devices(device_id) ON DELETE SET NULL,
     stack                   TEXT NOT NULL CHECK (
-                                stack IN ('nodejs', 'python', 'flutter')
+                                stack IN ('auto', 'nodejs', 'python', 'flutter')
                             ),
     package_manager         TEXT NOT NULL CHECK (
-                                package_manager IN ('npm', 'pnpm', 'pip', 'uv', 'dart', 'flutter')
+                                package_manager IN ('auto', 'npm', 'pnpm', 'pip', 'uv', 'dart', 'flutter')
                             ),
     state                   TEXT NOT NULL DEFAULT 'QUEUED' CHECK (
                                 state IN (
@@ -104,6 +108,7 @@ CREATE TABLE IF NOT EXISTS jobs (
                                     'PACKING',
                                     'READY_FOR_PULL',
                                     'DONE',
+                                    'CANCELLED',
                                     'FAILED_INTEGRITY_HALT',
                                     'SESSION_EXPIRED'
                                 )
@@ -126,7 +131,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     completed_at            TEXT,
     updated_at              TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     CHECK (
-        (stack = 'nodejs'  AND package_manager IN ('npm', 'pnpm'))
+        (stack = 'auto'    AND package_manager = 'auto')
+        OR (stack = 'nodejs'  AND package_manager IN ('npm', 'pnpm'))
         OR (stack = 'python'  AND package_manager IN ('pip', 'uv'))
         OR (stack = 'flutter' AND package_manager IN ('dart', 'flutter'))
     )

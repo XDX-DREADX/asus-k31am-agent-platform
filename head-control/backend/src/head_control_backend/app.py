@@ -14,11 +14,14 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import hashlib
+import io
 import json
 import secrets
+import stat
 import urllib.error
 import urllib.request
 import uuid
+import zipfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable
@@ -104,8 +107,12 @@ class CreateJobJsonRequest(BaseModel):
     inbox_sha256: str | None = Field(default=None, pattern="^[0-9a-fA-F]{64}$")
     project_name: str = Field(..., min_length=1, max_length=120)
     target_device_id: str | None = None
-    stack: str = Field(default="nodejs", pattern="^(nodejs|python|flutter)$")
-    package_manager: str = Field(default="pnpm", pattern="^(npm|pnpm|pip|uv|dart|flutter)$")
+    stack: str = Field(default="auto", pattern="^(auto|nodejs|python|flutter)$")
+    package_manager: str = Field(
+        default="auto", pattern="^(auto|npm|pnpm|pip|uv|dart|flutter)$"
+    )
+    job_type: str = Field(default="new_project", pattern="^(new_project|handoff)$")
+    source_conversation_id: str | None = Field(default=None, max_length=128)
     prompt: str = Field(default="Implement requested feature set.", max_length=8000)
     ux_enabled: bool = True
     ux_provider: str = Field(default="stitch", pattern="^(stitch|ux_pilot)$")
@@ -121,6 +128,19 @@ class JobTransitionRequest(BaseModel):
     outbox_sha256: str | None = None
     error_code: str | None = None
     error_message: str | None = None
+    resolved_stack: str | None = Field(default=None, pattern="^(nodejs|python|flutter)$")
+    resolved_package_manager: str | None = Field(
+        default=None, pattern="^(npm|pnpm|pip|uv|dart|flutter)$"
+    )
+
+
+class CancelJobRequest(BaseModel):
+    reason: str = Field(default="Cancelled by operator", max_length=300)
+
+
+class UpdateJobStackRequest(BaseModel):
+    stack: str = Field(..., pattern="^(auto|nodejs|python|flutter)$")
+    package_manager: str = Field(..., pattern="^(auto|npm|pnpm|pip|uv|dart|flutter)$")
 
 
 class ApprovePlanRequest(BaseModel):
@@ -846,6 +866,8 @@ def create_app(
         inbox_file_path: str | None = None
         inbox_sha256: str | None = None
         plan_md: str | None = None
+        job_type = "new_project"
+        source_conv_id: str | None = None
 
         if "multipart/form-data" in content_type:
             form = await request.form()
@@ -854,13 +876,20 @@ def create_app(
             job_id = str(manifest_obj.get("job_id") or job_id)
             project_name = str(manifest_obj.get("project_name") or "untitled-project")
             stack_info = manifest_obj.get("stack", {})
-            stack = str(stack_info.get("name") or "nodejs")
-            pm = str(stack_info.get("package_manager") or "pnpm")
+            stack = str(stack_info.get("name") or "auto")
+            pm = str(stack_info.get("package_manager") or ("auto" if stack == "auto" else "pnpm"))
             ux_enabled = bool(manifest_obj.get("ux_design", {}).get("enabled", False))
             ux_provider = str(manifest_obj.get("ux_design", {}).get("provider", "stitch"))
             require_approval = bool(manifest_obj.get("task", {}).get("require_plan_approval", True))
             target_device_id = str(form.get("target_device_id") or cfg.hub_device_id)
             supplied_sha = str(form.get("archive_sha256") or "").strip().lower()
+            job_type = str(form.get("job_type") or manifest_obj.get("job_type") or "new_project")
+            if job_type not in ("new_project", "handoff"):
+                job_type = "new_project"
+            source_conv_id = (
+                manifest_obj.get("antigravity_context", {}).get("conversation_id")
+                or form.get("source_conversation_id")
+            )
 
             upload = form.get("archive")
             if isinstance(upload, UploadFile) or hasattr(upload, "read"):
@@ -887,11 +916,13 @@ def create_app(
             project_name = parsed.project_name
             target_device_id = parsed.target_device_id or cfg.hub_device_id
             stack = parsed.stack
-            pm = parsed.package_manager
+            pm = "auto" if stack == "auto" else parsed.package_manager
             ux_enabled = parsed.ux_enabled
             ux_provider = parsed.ux_provider
             require_approval = not parsed.auto_approve
             plan_md = parsed.plan_markdown
+            job_type = parsed.job_type
+            source_conv_id = parsed.source_conversation_id
 
             # Dukungan pengiriman cepat via LAN SMB ke /srv/ag/workspaces/inbox/<job_id>.agpack.zip
             smb_candidate = cfg.workspaces_inbox / f"{job_id}.agpack.zip"
@@ -933,10 +964,13 @@ def create_app(
 
         # Validasi pasangan stack & package_manager terhadap kontrak
         valid_pairs = {
+            "auto": ("auto",),
             "nodejs": ("npm", "pnpm"),
             "python": ("pip", "uv"),
             "flutter": ("dart", "flutter"),
         }
+        if stack == "auto":
+            pm = "auto"
         if pm not in valid_pairs.get(stack, ()):
             raise HTTPException(
                 status_code=422,
@@ -959,15 +993,18 @@ def create_app(
             conn.execute(
                 """
                 INSERT INTO jobs (
-                    job_id, project_name, submitted_by_device_id, target_device_id,
+                    job_id, project_name, job_type, source_conversation_id,
+                    submitted_by_device_id, target_device_id,
                     stack, package_manager, state, requires_ux_design, manifest_json,
                     inbox_archive_path, inbox_sha256, active_workspace_path, plan_summary
                 )
-                VALUES (?, ?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job_id,
                     project_name,
+                    job_type,
+                    source_conv_id,
                     caller["device_id"],
                     target_device_id,
                     stack,
@@ -1006,6 +1043,8 @@ def create_app(
                 "/agent/v1/jobs",
                 {
                     "job_id": job_id,
+                    "job_type": job_type,
+                    "conversation_id": source_conv_id,
                     "archive_path": inbox_file_path,
                     "expected_sha256": inbox_sha256,
                     "ux_provider": ux_provider,
@@ -1014,6 +1053,212 @@ def create_app(
                 },
             )
 
+        return job_dict
+
+    @app.post("/api/jobs/handoff", status_code=status.HTTP_201_CREATED)
+    async def submit_handoff_job(
+        request: Request,
+        caller: dict[str, Any] = Depends(require_roles("MAIN_DEVICE", "HUB_AGENT")),
+        db: HubDatabase = Depends(get_db),
+    ) -> dict[str, Any]:
+        """
+        Menerima unggahan paket `.agpack.zip` + `.sha256` proyek setengah jalan
+        dari Antigravity komputer utama, memverifikasi SHA-256 & proteksi Zip Slip
+        sebelum memasukkan ke `/srv/ag/workspaces/inbox/` dan mengantrekan job `handoff`.
+        """
+        form = await request.form()
+        upload = form.get("archive")
+        if not (isinstance(upload, UploadFile) or hasattr(upload, "read")):
+            raise HTTPException(status_code=400, detail="File archive (.agpack.zip) wajib diunggah.")
+
+        raw_bytes = await upload.read()  # type: ignore[union-attr]
+        if not raw_bytes:
+            raise HTTPException(status_code=400, detail="File arsip handoff kosong.")
+
+        actual_sha = hashlib.sha256(raw_bytes).hexdigest()
+
+        # Cek kecocokan SHA-256 dari field archive_sha256 maupun file .sha256 opsional
+        expected_sha = str(form.get("archive_sha256") or "").strip().lower()
+        sha_upload = form.get("sha256_file")
+        if not expected_sha and (isinstance(sha_upload, UploadFile) or hasattr(sha_upload, "read")):
+            sha_raw = (await sha_upload.read()).decode("utf-8", errors="replace").strip()  # type: ignore[union-attr]
+            if sha_raw:
+                expected_sha = sha_raw.split()[0].lower()
+
+        if expected_sha:
+            if len(expected_sha) != 64 or any(c not in "0123456789abcdef" for c in expected_sha):
+                raise HTTPException(status_code=400, detail="Format SHA-256 handoff tidak valid.")
+            if not secrets.compare_digest(expected_sha, actual_sha):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Handoff archive SHA-256 mismatch (file korup atau tidak cocok).",
+                )
+
+        # Validasi struktur ZIP & proteksi Zip Slip sebelum menulis 1 byte pun ke inbox
+        manifest_obj: dict[str, Any] = {}
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw_bytes), mode="r") as zf:
+                bad_entry = zf.testzip()
+                if bad_entry is not None:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"CRC-32 arsip handoff korup pada entri '{bad_entry}'.",
+                    )
+                for info in zf.infolist():
+                    fname = info.filename
+                    if (
+                        not fname
+                        or "\x00" in fname
+                        or fname.startswith(("/", "\\"))
+                        or ":" in fname
+                        or ".." in fname.replace("\\", "/").split("/")
+                    ):
+                        raise HTTPException(
+                            status_code=400,
+                            detail=f"Zip Slip / path traversal ditolak pada arsip handoff: '{fname}'.",
+                        )
+                    unix_mode = (info.external_attr >> 16) & 0xFFFF
+                    if unix_mode and stat.S_ISLNK(unix_mode):
+                        raise HTTPException(
+                            status_code=400,
+                            detail=f"Symlink terlarang di dalam arsip handoff: '{fname}'.",
+                        )
+                if "ag-manifest.json" in zf.namelist():
+                    manifest_obj = json.loads(zf.read("ag-manifest.json").decode("utf-8"))
+        except HTTPException:
+            raise
+        except (zipfile.BadZipFile, OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=400, detail=f"Arsip handoff tidak valid: {exc}") from exc
+
+        job_id = str(form.get("job_id") or manifest_obj.get("job_id") or f"agh_{uuid.uuid4().hex[:8]}")
+        raw_filename = str(getattr(upload, "filename", "") or "handoff-project.agpack.zip")
+        fallback_proj = raw_filename.replace(".agpack.zip", "").replace(".zip", "") or "handoff-project"
+        project_name = str(form.get("project_name") or manifest_obj.get("project_name") or fallback_proj).strip()
+        target_device_id = str(form.get("target_device_id") or cfg.hub_device_id).strip()
+        resume_prompt = str(form.get("resume_prompt") or "").strip()
+
+        stack_info = manifest_obj.get("stack", {})
+        stack = str(stack_info.get("name") or "auto")
+        pm = str(stack_info.get("package_manager") or ("auto" if stack == "auto" else "pnpm"))
+        valid_pairs = {
+            "auto": ("auto",),
+            "nodejs": ("npm", "pnpm"),
+            "python": ("pip", "uv"),
+            "flutter": ("dart", "flutter"),
+        }
+        if stack not in valid_pairs or pm not in valid_pairs[stack]:
+            stack, pm = "auto", "auto"
+
+        ux_raw = form.get("ux_enabled")
+        ux_enabled = (
+            str(ux_raw).lower() in ("1", "true", "yes")
+            if ux_raw is not None
+            else bool(manifest_obj.get("ux_design", {}).get("enabled", False))
+        )
+        ux_provider = str(
+            form.get("ux_provider") or manifest_obj.get("ux_design", {}).get("provider", "stitch")
+        )
+        if ux_provider not in ("stitch", "ux_pilot"):
+            ux_provider = "stitch"
+
+        auto_app_raw = form.get("auto_approve")
+        require_approval = (
+            str(auto_app_raw).lower() not in ("1", "true", "yes")
+            if auto_app_raw is not None
+            else bool(manifest_obj.get("task", {}).get("require_plan_approval", False))
+        )
+
+        source_conv_id = str(
+            form.get("source_conversation_id")
+            or manifest_obj.get("antigravity_context", {}).get("conversation_id")
+            or ""
+        ).strip() or None
+
+        manifest_obj["job_id"] = job_id
+        manifest_obj["job_type"] = "handoff"
+        manifest_task = dict(manifest_obj.get("task", {}))
+        if resume_prompt:
+            manifest_task["resume_prompt"] = resume_prompt
+        manifest_obj["task"] = manifest_task
+
+        with db.connect() as conn:
+            target_dev = _lookup_device(conn, target_device_id)
+            if not target_dev:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Target device '{target_device_id}' is not registered.",
+                )
+            if target_dev["role"] == "MAIN_DEVICE":
+                raise HTTPException(
+                    status_code=400,
+                    detail="Cannot route handoff job to a MAIN_DEVICE controller.",
+                )
+
+            cfg.workspaces_inbox.mkdir(parents=True, exist_ok=True)
+            dst_archive = cfg.workspaces_inbox / f"{job_id}.agpack.zip"
+            dst_archive.write_bytes(raw_bytes)
+            Path(f"{dst_archive}.sha256").write_text(
+                f"{actual_sha}  {dst_archive.name}\n",
+                encoding="utf-8",
+            )
+
+            conn.execute(
+                """
+                INSERT INTO jobs (
+                    job_id, project_name, job_type, source_conversation_id,
+                    submitted_by_device_id, target_device_id,
+                    stack, package_manager, state, requires_ux_design, manifest_json,
+                    inbox_archive_path, inbox_sha256, active_workspace_path
+                )
+                VALUES (?, ?, 'handoff', ?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?, ?, ?)
+                """,
+                (
+                    job_id,
+                    project_name,
+                    source_conv_id,
+                    caller["device_id"],
+                    target_device_id,
+                    stack,
+                    pm,
+                    1 if ux_enabled else 0,
+                    json.dumps(manifest_obj),
+                    str(dst_archive),
+                    actual_sha,
+                    str(cfg.workspaces_active / job_id),
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO job_logs (job_id, device_id, state_at_log, level, event_type, message, metadata_json)
+                VALUES (?, ?, 'QUEUED', 'INFO', 'STATE_CHANGE', ?, ?)
+                """,
+                (
+                    job_id,
+                    target_device_id,
+                    f"[HANDOFF] Queued resume package '{project_name}' ({stack}/{pm}) -> {target_dev['name']}",
+                    json.dumps({"job_type": "handoff", "source_conversation_id": source_conv_id}),
+                ),
+            )
+            row = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+            conn.commit()
+
+        job_dict = _serialize_job_row(row)
+        event_bus.publish_nowait("job_created", job_dict)
+        _notify_node_daemon(
+            target_dev,
+            "/agent/v1/jobs",
+            {
+                "job_id": job_id,
+                "job_type": "handoff",
+                "conversation_id": source_conv_id,
+                "resume_prompt": resume_prompt or None,
+                "archive_path": str(dst_archive),
+                "expected_sha256": actual_sha,
+                "ux_provider": ux_provider,
+                "ux_enabled": ux_enabled,
+                "require_plan_approval": require_approval,
+            },
+        )
         return job_dict
 
     @app.get("/api/jobs/events")
@@ -1184,12 +1429,14 @@ def create_app(
 
             now_iso = utc_now_iso()
             started_at = now_iso if (cur_state == "QUEUED" and next_state == "UNPACKING") else None
-            completed_at = now_iso if next_state in ("DONE", "FAILED_INTEGRITY_HALT") else None
+            completed_at = now_iso if next_state in ("DONE", "CANCELLED", "FAILED_INTEGRITY_HALT") else None
 
             conn.execute(
                 """
                 UPDATE jobs
                    SET state = ?,
+                       stack = COALESCE(?, stack),
+                       package_manager = COALESCE(?, package_manager),
                        plan_summary = COALESCE(?, plan_summary),
                        outbox_archive_path = COALESCE(?, outbox_archive_path),
                        outbox_sha256 = COALESCE(?, outbox_sha256),
@@ -1201,6 +1448,8 @@ def create_app(
                 """,
                 (
                     next_state,
+                    req_body.resolved_stack,
+                    req_body.resolved_package_manager,
                     req_body.plan_summary,
                     req_body.outbox_archive_path,
                     req_body.outbox_sha256,
@@ -1453,6 +1702,175 @@ def create_app(
 
         serialized = _serialize_job_row(updated)
         event_bus.publish_nowait("job_updated", serialized)
+        return serialized
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    def cancel_or_abort_job(
+        job_id: str,
+        req_body: CancelJobRequest | None = None,
+        caller: dict[str, Any] = Depends(require_roles("MAIN_DEVICE", "HUB_AGENT")),
+        db: HubDatabase = Depends(get_db),
+    ) -> dict[str, Any]:
+        """
+        Membatalkan antrean QUEUED atau menghentikan paksa job aktif di Agent Device
+        (`POST /local/jobs/{job_id}/cancel`), lalu menandai job sebagai CANCELLED.
+        """
+        reason = (req_body.reason if req_body else "Cancelled by operator").strip() or "Cancelled by operator"
+        now_iso = utc_now_iso()
+        target_dev: dict[str, Any] | None = None
+
+        with db.connect() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Job not found.")
+            cur_state = str(row["state"])
+            if "CANCELLED" not in ALLOWED_JOB_TRANSITIONS.get(cur_state, frozenset()):
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Cannot cancel job in terminal state '{cur_state}'.",
+                )
+
+            inbox_raw = row["inbox_archive_path"]
+            if cur_state == "QUEUED" and inbox_raw:
+                inbox_p = Path(str(inbox_raw))
+                inbox_p.unlink(missing_ok=True)
+                Path(f"{inbox_p}.sha256").unlink(missing_ok=True)
+
+            if cur_state != "QUEUED":
+                target_dev = _lookup_device(conn, row["target_device_id"])
+
+            conn.execute(
+                """
+                UPDATE jobs
+                   SET state = 'CANCELLED',
+                       error_code = 'USER_CANCELLED',
+                       error_message = ?,
+                       completed_at = COALESCE(completed_at, ?)
+                 WHERE job_id = ?
+                """,
+                (reason, now_iso, job_id),
+            )
+            log_msg = f"[CANCELLED] Job aborted from {cur_state}: {reason}"
+            conn.execute(
+                """
+                INSERT INTO job_logs (job_id, device_id, state_at_log, level, event_type, message)
+                VALUES (?, ?, 'CANCELLED', 'AUDIT', 'STATE_CHANGE', ?)
+                """,
+                (job_id, caller["device_id"], log_msg),
+            )
+            updated = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+            conn.commit()
+
+        if target_dev is not None:
+            _notify_node_daemon(
+                target_dev,
+                f"/local/jobs/{job_id}/cancel",
+                {"job_id": job_id, "reason": reason},
+            )
+            send_safe_ntfy_notification(
+                cfg,
+                title="[AG-Hub] Job Dibatalkan",
+                message=f"Job {job_id} pada node {target_dev['name']} dihentikan oleh operator.",
+                priority=3,
+                tags=["octagonal_sign"],
+                http_opener=app.state.http_opener,
+            )
+
+        serialized = _serialize_job_row(updated)
+        event_bus.publish_nowait("job_updated", serialized)
+        event_bus.publish_nowait(
+            "transcript_line",
+            {"job_id": job_id, "timestamp": now_iso, "state": "CANCELLED", "message": log_msg},
+        )
+        return serialized
+
+    @app.delete("/api/jobs/{job_id}")
+    def delete_terminal_job(
+        job_id: str,
+        _caller: dict[str, Any] = Depends(require_roles("MAIN_DEVICE", "HUB_AGENT")),
+        db: HubDatabase = Depends(get_db),
+    ) -> dict[str, Any]:
+        """Menghapus job berstatus terminal (CANCELLED, DONE, atau FAILED_INTEGRITY_HALT)."""
+        with db.connect() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Job not found.")
+            cur_state = str(row["state"])
+            if cur_state not in ("CANCELLED", "DONE", "FAILED_INTEGRITY_HALT"):
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Only terminal jobs (CANCELLED/DONE/FAILED_INTEGRITY_HALT) can be deleted (current: {cur_state}).",
+                )
+            if row["inbox_archive_path"]:
+                p = Path(str(row["inbox_archive_path"]))
+                p.unlink(missing_ok=True)
+                Path(f"{p}.sha256").unlink(missing_ok=True)
+
+            conn.execute("DELETE FROM jobs WHERE job_id = ?", (job_id,))
+            conn.commit()
+
+        event_bus.publish_nowait("job_deleted", {"job_id": job_id, "previous_state": cur_state})
+        return {"deleted": True, "job_id": job_id, "previous_state": cur_state}
+
+    @app.patch("/api/jobs/{job_id}/stack")
+    def update_job_resolved_stack(
+        job_id: str,
+        req_body: UpdateJobStackRequest,
+        caller: dict[str, Any] = Depends(require_roles("HUB_AGENT", "LAPTOP_AGENT")),
+        db: HubDatabase = Depends(get_db),
+    ) -> dict[str, Any]:
+        """Memperbarui metadata stack & package_manager ketika mode awal adalah `auto`."""
+        valid_pairs = {
+            "auto": ("auto",),
+            "nodejs": ("npm", "pnpm"),
+            "python": ("pip", "uv"),
+            "flutter": ("dart", "flutter"),
+        }
+        if req_body.package_manager not in valid_pairs.get(req_body.stack, ()):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid package_manager '{req_body.package_manager}' for stack '{req_body.stack}'.",
+            )
+
+        with db.connect() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Job not found.")
+            try:
+                manifest_obj = json.loads(row["manifest_json"] or "{}")
+            except json.JSONDecodeError:
+                manifest_obj = {}
+            manifest_obj.setdefault("stack", {})
+            manifest_obj["stack"]["name"] = req_body.stack
+            manifest_obj["stack"]["package_manager"] = req_body.package_manager
+
+            conn.execute(
+                """
+                UPDATE jobs
+                   SET stack = ?,
+                       package_manager = ?,
+                       manifest_json = ?
+                 WHERE job_id = ?
+                """,
+                (req_body.stack, req_body.package_manager, json.dumps(manifest_obj), job_id),
+            )
+            log_msg = f"[STACK] Agent resolved framework to {req_body.stack}/{req_body.package_manager}"
+            conn.execute(
+                """
+                INSERT INTO job_logs (job_id, device_id, state_at_log, level, event_type, message)
+                VALUES (?, ?, ?, 'INFO', 'PLAN_EVENT', ?)
+                """,
+                (job_id, caller["device_id"], str(row["state"]), log_msg),
+            )
+            updated = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+            conn.commit()
+
+        serialized = _serialize_job_row(updated)
+        event_bus.publish_nowait("job_updated", serialized)
+        event_bus.publish_nowait(
+            "transcript_line",
+            {"job_id": job_id, "timestamp": utc_now_iso(), "state": serialized["state"], "message": log_msg},
+        )
         return serialized
 
     # WebSocket pendamping SSE untuk live dashboard

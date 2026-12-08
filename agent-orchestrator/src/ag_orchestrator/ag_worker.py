@@ -23,6 +23,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -49,10 +50,14 @@ class WorkerExecutionError(Exception):
     """Kesalahan fatal selama eksekusi pipeline worker."""
 
 
+class JobCancelledError(WorkerExecutionError):
+    """Job dihentikan oleh operator melalui endpoint cancel/abort."""
+
+
 @dataclass
 class PlanDecision:
     approved: bool
-    action: str = "approve"  # "approve" | "revise_ux" | "abort"
+    action: str = "approve"  # "approve" | "revise_ux" | "abort" | "cancel"
     feedback: str = ""
 
 
@@ -66,6 +71,8 @@ class JobSpec:
     ux_enabled_override: bool | None = None
     require_plan_approval_override: bool | None = None
     conversation_id: str | None = None
+    job_type: str = "new_project"
+    resume_prompt: str | None = None
 
 
 @dataclass
@@ -420,6 +427,7 @@ class AntigravityJobWorker:
     ) -> None:
         self.config = config
         self.hub = hub_client or HubClient(config)
+        self._has_custom_runner = subprocess_runner is not None
         self._subprocess_runner = subprocess_runner or subprocess.run
         self.switchboard = switchboard or MultiAccountSwitchboard(
             config, subprocess_runner=self._subprocess_runner
@@ -433,7 +441,106 @@ class AntigravityJobWorker:
 
         self._plan_events: dict[str, threading.Event] = {}
         self._plan_decisions: dict[str, PlanDecision] = {}
+        self._cancel_events: dict[str, threading.Event] = {}
+        self._active_procs: dict[str, subprocess.Popen[str]] = {}
+        self._current_job_id: str | None = None
         self._lock = threading.Lock()
+
+    def _get_cancel_event(self, job_id: str) -> threading.Event:
+        with self._lock:
+            ev = self._cancel_events.get(job_id)
+            if ev is None:
+                ev = threading.Event()
+                self._cancel_events[job_id] = ev
+            return ev
+
+    def _is_cancelled(self, job_id: str) -> bool:
+        return self._get_cancel_event(job_id).is_set()
+
+    def _raise_if_cancelled(self, job_id: str) -> None:
+        if self._is_cancelled(job_id):
+            raise JobCancelledError(f"Job '{job_id}' dibatalkan oleh operator.")
+
+    def cancel_job(self, job_id: str, reason: str = "Cancelled by operator") -> bool:
+        """
+        Menghentikan eksekusi job secara aman (tanpa shell=True):
+        menandai cancel event, membangunkan plan approval gate, menghentikan subprocess
+        aktif (Antigravity/test), serta membersihkan proses Playwright Chromium tersisa.
+        """
+        ev = self._get_cancel_event(job_id)
+        ev.set()
+
+        with self._lock:
+            self._plan_decisions[job_id] = PlanDecision(
+                approved=False, action="cancel", feedback=reason
+            )
+            plan_ev = self._plan_events.get(job_id)
+            if plan_ev is not None:
+                plan_ev.set()
+            active_proc = self._active_procs.get(job_id)
+
+        if active_proc is not None and active_proc.poll() is None:
+            try:
+                if os.name == "nt":
+                    taskkill_bin = shutil.which("taskkill") or r"C:\Windows\System32\taskkill.exe"
+                    subprocess.run(
+                        [taskkill_bin, "/F", "/T", "/PID", str(active_proc.pid)],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                else:
+                    active_proc.terminate()
+                active_proc.kill()
+            except OSError:
+                pass
+
+        for pw_pid in find_lingering_chromium_profile_pids(self.config.chromium_ux_profile):
+            try:
+                os.kill(pw_pid, signal.SIGTERM)
+            except OSError:
+                pass
+        return True
+
+    def _run_cancellable_subprocess(
+        self,
+        argv: list[str],
+        cwd: str | None = None,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        job_id = self._current_job_id
+        if self._has_custom_runner or not job_id:
+            return self._subprocess_runner(
+                argv,
+                cwd=cwd,
+                env=env,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+
+        proc = subprocess.Popen(
+            argv,
+            cwd=cwd,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        with self._lock:
+            self._active_procs[job_id] = proc
+        try:
+            stdout_data, stderr_data = proc.communicate()
+            return subprocess.CompletedProcess(
+                argv,
+                proc.returncode,
+                stdout=stdout_data or "",
+                stderr=stderr_data or "",
+            )
+        finally:
+            with self._lock:
+                if self._active_procs.get(job_id) is proc:
+                    self._active_procs.pop(job_id, None)
 
     def submit_plan_decision(self, job_id: str, decision: PlanDecision) -> bool:
         """Dipanggil oleh endpoint lokal `node_agent.py` saat user menyetujui/merevisi plan."""
@@ -461,13 +568,10 @@ class AntigravityJobWorker:
             )
         env = {**os.environ, "DISPLAY": self.config.x11_display}
         argv = [ag_bin, "--workspace", str(workspace_dir), "--phase", phase, "--prompt", prompt]
-        return self._subprocess_runner(
+        return self._run_cancellable_subprocess(
             argv,
             cwd=str(workspace_dir),
             env=env,
-            text=True,
-            capture_output=True,
-            check=False,
         )
 
     def _locate_or_generate_implementation_plan(
@@ -589,19 +693,105 @@ class AntigravityJobWorker:
             resolved = shutil.which(argv[0]) or argv[0]
             full_cmd = [resolved, *argv[1:]]
             executed.append(list(argv))
-            proc = self._subprocess_runner(
+            proc = self._run_cancellable_subprocess(
                 full_cmd,
                 cwd=str(workspace_dir),
                 env=env,
-                text=True,
-                capture_output=True,
-                check=False,
             )
             if proc.returncode != 0:
                 failure_log = f"Command {argv} failed:\n{proc.stdout or ''}\n{proc.stderr or ''}"
                 return False, failure_log.strip()[-800:], executed
 
         return True, "", executed
+
+    def _resolve_auto_stack(
+        self,
+        workspace_dir: Path,
+        plan_text: str,
+        prompt: str,
+    ) -> tuple[str, str]:
+        """Menentukan stack & package_manager konkret ketika mode awal adalah `auto`."""
+        # 1. Cek file proyek di workspace apabila sudah terbentuk
+        if (workspace_dir / "pubspec.yaml").is_file():
+            txt = (workspace_dir / "pubspec.yaml").read_text(encoding="utf-8", errors="replace")
+            return ("flutter", "flutter" if "flutter" in txt else "dart")
+        if (workspace_dir / "package.json").is_file() or (workspace_dir / "pnpm-lock.yaml").is_file():
+            pm = "pnpm" if (workspace_dir / "pnpm-lock.yaml").is_file() else "npm"
+            return ("nodejs", pm)
+        if (workspace_dir / "pyproject.toml").is_file() or (workspace_dir / "requirements.txt").is_file():
+            pm = "uv" if (workspace_dir / "uv.lock").is_file() else "pip"
+            return ("python", pm)
+
+        # 2. Cari keputusan eksplisit di dalam implementation_plan.md
+        combined = f"{plan_text}\n{prompt}".lower()
+        for stack_opt, pm_opt in (
+            ("nodejs", "pnpm"),
+            ("nodejs", "npm"),
+            ("python", "uv"),
+            ("python", "pip"),
+            ("flutter", "flutter"),
+            ("flutter", "dart"),
+        ):
+            if f"{stack_opt}/{pm_opt}" in combined or (stack_opt in combined and pm_opt in combined):
+                return (stack_opt, pm_opt)
+
+        # 3. Heuristik kebutuhan proyek dari prompt
+        if any(k in combined for k in ("flutter", "dart", "android", "ios", "mobile app")):
+            return ("flutter", "flutter")
+        if any(k in combined for k in ("react", "vite", "next", "typescript", "node", "tailwind", "dashboard")):
+            return ("nodejs", "pnpm")
+        return ("python", "uv")
+
+    def _prepare_handoff_context(
+        self,
+        workspace_dir: Path,
+        conversation_id: str | None,
+        resume_prompt: str | None,
+        base_prompt: str,
+    ) -> str:
+        """
+        Menyinkronkan `task.md`, `implementation_plan.md`, dan `transcript.jsonl`
+        dari `brain/<conversationId>/` ke workspace aktif agar job `handoff`
+        langsung melanjutkan dari titik terakhir tanpa inisialisasi proyek baru.
+        """
+        brain_dirs: list[Path] = []
+        if conversation_id:
+            for ag_root in sorted(self.config.gemini_home.glob("antigravity*")):
+                cand = ag_root / "brain" / conversation_id
+                if cand.is_dir():
+                    brain_dirs.append(cand)
+
+        task_excerpt = ""
+        transcript_tail = ""
+        for bdir in brain_dirs:
+            for fname in ("implementation_plan.md", "task.md"):
+                src_f = bdir / fname
+                dst_f = workspace_dir / fname
+                if src_f.is_file() and not dst_f.is_file():
+                    shutil.copy2(src_f, dst_f)
+
+            if (bdir / "task.md").is_file():
+                task_excerpt = (bdir / "task.md").read_text(encoding="utf-8", errors="replace")[:1000]
+            tr_file = bdir / ".system_generated" / "logs" / "transcript.jsonl"
+            if tr_file.is_file():
+                lines = tr_file.read_text(encoding="utf-8", errors="replace").splitlines()[-8:]
+                transcript_tail = "\n".join(lines)[:800]
+
+        if not task_excerpt and (workspace_dir / "task.md").is_file():
+            task_excerpt = (workspace_dir / "task.md").read_text(encoding="utf-8", errors="replace")[:1000]
+
+        parts = [
+            "HANDOFF RESUME MODE: Continue existing project from last checkpoint without re-initializing.",
+        ]
+        if resume_prompt:
+            parts.append(f"Operator Resume Instruction:\n{resume_prompt}")
+        elif base_prompt:
+            parts.append(f"Task Context:\n{base_prompt}")
+        if task_excerpt:
+            parts.append(f"Last task.md checkpoint:\n{task_excerpt}")
+        if transcript_tail:
+            parts.append(f"Recent transcript.jsonl lines:\n{transcript_tail}")
+        return "\n\n".join(parts)
 
     def execute_job(self, spec: JobSpec) -> WorkerRunSummary:
         """Menjalankan seluruh fase state machine job secara sekuensial."""
@@ -613,6 +803,7 @@ class AntigravityJobWorker:
         rotations_log: list[dict[str, str]] = []
         executed_tests: list[list[str]] = []
         ux_was_bypassed = True
+        self._current_job_id = spec.job_id
 
         def _transition(next_state: str, **kwargs: Any) -> None:
             nonlocal current_state
@@ -624,65 +815,220 @@ class AntigravityJobWorker:
             )
             current_state = next_state
 
-        # 1. UNPACKING
-        _transition("UNPACKING")
-        self._unpack_fn(spec, active_ws, self.config, self._subprocess_runner)
+        try:
+            self._raise_if_cancelled(spec.job_id)
 
-        manifest_path = active_ws / "ag-manifest.json"
-        if not manifest_path.is_file():
-            _transition(
-                "FAILED_INTEGRITY_HALT",
-                error_code="MISSING_MANIFEST",
-                error_message="ag-manifest.json tidak ditemukan setelah ag-unpack.",
+            # 1. UNPACKING
+            _transition("UNPACKING")
+            self._unpack_fn(spec, active_ws, self.config, self._subprocess_runner)
+            self._raise_if_cancelled(spec.job_id)
+
+            manifest_path = active_ws / "ag-manifest.json"
+            if not manifest_path.is_file():
+                _transition(
+                    "FAILED_INTEGRITY_HALT",
+                    error_code="MISSING_MANIFEST",
+                    error_message="ag-manifest.json tidak ditemukan setelah ag-unpack.",
+                )
+                raise WorkerExecutionError("ag-manifest.json tidak ditemukan di dalam paket.")
+
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            stack_name = str(manifest.get("stack", {}).get("name", "python"))
+            package_manager = str(manifest.get("stack", {}).get("package_manager", "pip"))
+            task_cfg = manifest.get("task", {})
+            prompt = str(task_cfg.get("prompt", "Implement project requirements."))
+            conv_id = spec.conversation_id or manifest.get("antigravity_context", {}).get(
+                "conversation_id"
             )
-            raise WorkerExecutionError("ag-manifest.json tidak ditemukan di dalam paket.")
+            effective_job_type = (
+                spec.job_type
+                if spec.job_type == "handoff"
+                else str(manifest.get("job_type", "new_project"))
+            )
+            effective_resume_prompt = spec.resume_prompt or task_cfg.get("resume_prompt")
 
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        stack_name = str(manifest.get("stack", {}).get("name", "python"))
-        package_manager = str(manifest.get("stack", {}).get("package_manager", "pip"))
-        task_cfg = manifest.get("task", {})
-        prompt = str(task_cfg.get("prompt", "Implement project requirements."))
-        conv_id = spec.conversation_id or manifest.get("antigravity_context", {}).get(
-            "conversation_id"
-        )
+            if effective_job_type == "handoff":
+                prompt = self._prepare_handoff_context(
+                    workspace_dir=active_ws,
+                    conversation_id=conv_id,
+                    resume_prompt=effective_resume_prompt,
+                    base_prompt=prompt,
+                )
 
-        ux_enabled = (
-            spec.ux_enabled_override
-            if spec.ux_enabled_override is not None
-            else bool(manifest.get("ux_design", {}).get("enabled", False))
-        )
-        require_approval = (
-            spec.require_plan_approval_override
-            if spec.require_plan_approval_override is not None
-            else bool(task_cfg.get("require_plan_approval", True))
-        )
+            ux_enabled = (
+                spec.ux_enabled_override
+                if spec.ux_enabled_override is not None
+                else bool(manifest.get("ux_design", {}).get("enabled", False))
+            )
+            require_approval = (
+                spec.require_plan_approval_override
+                if spec.require_plan_approval_override is not None
+                else bool(task_cfg.get("require_plan_approval", True))
+            )
 
-        # Loop UX_DESIGNING <-> WAITING_PLAN_APPROVAL (mendukung revisi UX dari Main Device)
-        while True:
-            # 2. UX_DESIGNING (opsional, bypass bila tidak dicentang atau design/.ux-complete ada)
-            marker_exists = (active_ws / UX_COMPLETE_MARKER_REL).is_file()
-            if ux_enabled and not marker_exists:
-                _transition("UX_DESIGNING")
-                try:
-                    ux_res = self._ux_runner_fn(
-                        workspace_dir=active_ws,
-                        config=self.config,
-                        ux_enabled=True,
-                        prompt=prompt,
-                        provider=spec.ux_provider,
+            # Loop UX_DESIGNING <-> WAITING_PLAN_APPROVAL (mendukung revisi UX dari Main Device)
+            while True:
+                self._raise_if_cancelled(spec.job_id)
+
+                # 2. UX_DESIGNING (opsional, bypass bila tidak dicentang atau design/.ux-complete ada)
+                marker_exists = (active_ws / UX_COMPLETE_MARKER_REL).is_file()
+                if ux_enabled and not marker_exists:
+                    _transition("UX_DESIGNING")
+                    try:
+                        ux_res = self._ux_runner_fn(
+                            workspace_dir=active_ws,
+                            config=self.config,
+                            ux_enabled=True,
+                            prompt=prompt,
+                            provider=spec.ux_provider,
+                        )
+                        ux_was_bypassed = bool(ux_res.bypassed)
+                    except UXSessionExpiredError as exc:
+                        _transition(
+                            "SESSION_EXPIRED",
+                            error_code="UX_SESSION_EXPIRED",
+                            error_message=str(exc),
+                        )
+                        self.hub.send_ntfy_alert(
+                            title="[AG-Job] SESSION_EXPIRED",
+                            message=(
+                                f"Job {spec.job_id} pada node {self.config.device_id} dijeda "
+                                f"(SESSION_EXPIRED pada {exc.provider})."
+                            ),
+                            priority=4,
+                            tags=["key", "warning"],
+                        )
+                        return WorkerRunSummary(
+                            job_id=spec.job_id,
+                            final_state="SESSION_EXPIRED",
+                            active_workspace=str(active_ws),
+                            ux_bypassed=False,
+                            account_rotations=rotations_log,
+                        )
+
+                self._raise_if_cancelled(spec.job_id)
+
+                # Pastikan 100% tidak ada proses Playwright Chromium tersisa sebelum GUI bekerja!
+                lingering_pw = find_lingering_chromium_profile_pids(self.config.chromium_ux_profile)
+                if lingering_pw:
+                    raise WorkerExecutionError(
+                        f"Proses Playwright masih aktif ({lingering_pw}); menolak menjalankan Antigravity GUI."
                     )
-                    ux_was_bypassed = bool(ux_res.bypassed)
+
+                # 3. Planning & Resolusi Stack `auto` + Gerbang Persetujuan implementation_plan.md
+                plan_file: Path | None = None
+                if require_approval or stack_name == "auto":
+                    plan_prompt = (
+                        f"{prompt}\n\n[AUTO-STACK] Determine the best stack & package manager "
+                        "(nodejs/pnpm, python/uv, or flutter/flutter) and record it in implementation_plan.md."
+                        if stack_name == "auto"
+                        else prompt
+                    )
+                    try:
+                        plan_file = self._locate_or_generate_implementation_plan(
+                            workspace_dir=active_ws,
+                            prompt=plan_prompt,
+                            conversation_id=conv_id,
+                            rotations_log=rotations_log,
+                        )
+                    except UXSessionExpiredError as exc:
+                        if current_state == "UNPACKING":
+                            _transition("CODING")
+                        _transition(
+                            "SESSION_EXPIRED",
+                            error_code="ALL_ACCOUNTS_QUOTA_EXHAUSTED",
+                            error_message=str(exc),
+                        )
+                        return WorkerRunSummary(
+                            job_id=spec.job_id,
+                            final_state="SESSION_EXPIRED",
+                            active_workspace=str(active_ws),
+                            account_rotations=rotations_log,
+                        )
+
+                    if stack_name == "auto" and plan_file is not None:
+                        plan_txt = plan_file.read_text(encoding="utf-8", errors="replace")
+                        resolved_st, resolved_pm = self._resolve_auto_stack(
+                            active_ws, plan_txt, prompt
+                        )
+                        stack_name, package_manager = resolved_st, resolved_pm
+                        if f"{resolved_st}/{resolved_pm}" not in plan_txt:
+                            plan_file.write_text(
+                                f"{plan_txt.rstrip()}\n\n## Selected Stack\n- `{resolved_st}/{resolved_pm}`\n",
+                                encoding="utf-8",
+                                newline="\n",
+                            )
+                        manifest.setdefault("stack", {})
+                        manifest["stack"]["name"] = resolved_st
+                        manifest["stack"]["package_manager"] = resolved_pm
+                        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
+                        self.hub.update_job_stack(spec.job_id, resolved_st, resolved_pm)
+
+                if require_approval and plan_file is not None:
+                    plan_excerpt = plan_file.read_text(encoding="utf-8", errors="replace")[:1200]
+                    _transition("WAITING_PLAN_APPROVAL", plan_summary=plan_excerpt)
+                    self.hub.send_ntfy_alert(
+                        title="[AG-Job] Persetujuan Plan Diperlukan",
+                        message=(
+                            f"Job {spec.job_id} pada node {self.config.device_id} menunggu "
+                            "persetujuan implementation_plan.md (WAITING_PLAN_APPROVAL)."
+                        ),
+                        priority=4,
+                        tags=["clipboard", "hourglass"],
+                    )
+
+                    decision = self._wait_for_plan_approval(spec.job_id)
+                    self._raise_if_cancelled(spec.job_id)
+                    if not decision.approved and decision.action == "cancel":
+                        raise JobCancelledError(decision.feedback or "Cancelled during plan gate")
+                    if not decision.approved and decision.action == "revise_ux":
+                        (active_ws / UX_COMPLETE_MARKER_REL).unlink(missing_ok=True)
+                        ux_enabled = True
+                        if decision.feedback:
+                            prompt = f"{prompt}\n\nUX Revision Feedback: {decision.feedback}"
+                        continue
+                    if not decision.approved:
+                        _transition(
+                            "FAILED_INTEGRITY_HALT",
+                            error_code="PLAN_REJECTED",
+                            error_message="Rencana implementasi dibatalkan oleh pengguna.",
+                        )
+                        return WorkerRunSummary(
+                            job_id=spec.job_id,
+                            final_state="FAILED_INTEGRITY_HALT",
+                            active_workspace=str(active_ws),
+                            ux_bypassed=ux_was_bypassed,
+                            account_rotations=rotations_log,
+                        )
+
+                break
+
+            # 4. CODING & 5. TESTING (dengan maksimal 2x siklus auto-fix apabila test gagal)
+            self._raise_if_cancelled(spec.job_id)
+            _transition("CODING")
+            coding_prompt = prompt
+            max_test_fix_cycles = 2
+
+            for cycle in range(max_test_fix_cycles + 1):
+                self._raise_if_cancelled(spec.job_id)
+                try:
+                    self._execute_antigravity_with_429_rotation(
+                        workspace_dir=active_ws,
+                        prompt=coding_prompt,
+                        phase="coding",
+                        rotations_log=rotations_log,
+                    )
                 except UXSessionExpiredError as exc:
                     _transition(
                         "SESSION_EXPIRED",
-                        error_code="UX_SESSION_EXPIRED",
+                        error_code="ALL_ACCOUNTS_QUOTA_EXHAUSTED",
                         error_message=str(exc),
                     )
                     self.hub.send_ntfy_alert(
-                        title="[AG-Job] SESSION_EXPIRED",
+                        title="[AG-Job] Kuota Seluruh Akun Habis",
                         message=(
-                            f"Job {spec.job_id} pada node {self.config.device_id} dijeda "
-                            f"(SESSION_EXPIRED pada {exc.provider})."
+                            f"Job {spec.job_id} pada node {self.config.device_id} dijeda ke "
+                            "SESSION_EXPIRED karena seluruh akun switchboard terkena limit 429."
                         ),
                         priority=4,
                         tags=["key", "warning"],
@@ -691,65 +1037,38 @@ class AntigravityJobWorker:
                         job_id=spec.job_id,
                         final_state="SESSION_EXPIRED",
                         active_workspace=str(active_ws),
-                        ux_bypassed=False,
+                        ux_bypassed=ux_was_bypassed,
                         account_rotations=rotations_log,
                     )
 
-            # Pastikan 100% tidak ada proses Playwright Chromium tersisa sebelum GUI bekerja!
-            lingering_pw = find_lingering_chromium_profile_pids(self.config.chromium_ux_profile)
-            if lingering_pw:
-                raise WorkerExecutionError(
-                    f"Proses Playwright masih aktif ({lingering_pw}); menolak menjalankan Antigravity GUI."
+                self._raise_if_cancelled(spec.job_id)
+                _transition("TESTING")
+                tests_ok, failure_detail, cmds_run = self._run_test_suite(
+                    workspace_dir=active_ws,
+                    stack_name=stack_name,
+                    package_manager=package_manager,
                 )
+                executed_tests = cmds_run
+                if tests_ok:
+                    break
 
-            # 3. Gerbang Persetujuan implementation_plan.md
-            if require_approval:
-                try:
-                    plan_file = self._locate_or_generate_implementation_plan(
-                        workspace_dir=active_ws,
-                        prompt=prompt,
-                        conversation_id=conv_id,
-                        rotations_log=rotations_log,
-                    )
-                except UXSessionExpiredError as exc:
-                    if current_state == "UNPACKING":
-                        _transition("CODING")
-                    _transition(
-                        "SESSION_EXPIRED",
-                        error_code="ALL_ACCOUNTS_QUOTA_EXHAUSTED",
-                        error_message=str(exc),
-                    )
-                    return WorkerRunSummary(
-                        job_id=spec.job_id,
-                        final_state="SESSION_EXPIRED",
-                        active_workspace=str(active_ws),
-                        account_rotations=rotations_log,
-                    )
-
-                plan_excerpt = plan_file.read_text(encoding="utf-8", errors="replace")[:1200]
-                _transition("WAITING_PLAN_APPROVAL", plan_summary=plan_excerpt)
-                self.hub.send_ntfy_alert(
-                    title="[AG-Job] Persetujuan Plan Diperlukan",
-                    message=(
-                        f"Job {spec.job_id} pada node {self.config.device_id} menunggu "
-                        "persetujuan implementation_plan.md (WAITING_PLAN_APPROVAL)."
-                    ),
-                    priority=4,
-                    tags=["clipboard", "hourglass"],
-                )
-
-                decision = self._wait_for_plan_approval(spec.job_id)
-                if not decision.approved and decision.action == "revise_ux":
-                    (active_ws / UX_COMPLETE_MARKER_REL).unlink(missing_ok=True)
-                    ux_enabled = True
-                    if decision.feedback:
-                        prompt = f"{prompt}\n\nUX Revision Feedback: {decision.feedback}"
-                    continue
-                if not decision.approved:
+                if cycle < max_test_fix_cycles:
+                    _transition("CODING")
+                    coding_prompt = f"Fix failing lint/tests:\n{failure_detail}"
+                else:
                     _transition(
                         "FAILED_INTEGRITY_HALT",
-                        error_code="PLAN_REJECTED",
-                        error_message="Rencana implementasi dibatalkan oleh pengguna.",
+                        error_code="TESTS_FAILED_MAX_RETRIES",
+                        error_message=failure_detail[:400],
+                    )
+                    self.hub.send_ntfy_alert(
+                        title="[AG-Job] Pengujian Gagal",
+                        message=(
+                            f"Job {spec.job_id} pada node {self.config.device_id} berhenti karena "
+                            "tes gagal melewati batas retry."
+                        ),
+                        priority=5,
+                        tags=["rotating_light", "octagonal_sign"],
                     )
                     return WorkerRunSummary(
                         job_id=spec.job_id,
@@ -757,122 +1076,64 @@ class AntigravityJobWorker:
                         active_workspace=str(active_ws),
                         ux_bypassed=ux_was_bypassed,
                         account_rotations=rotations_log,
+                        executed_test_commands=executed_tests,
                     )
 
-            break
-
-        # 4. CODING & 5. TESTING (dengan maksimal 2x siklus auto-fix apabila test gagal)
-        _transition("CODING")
-        coding_prompt = prompt
-        max_test_fix_cycles = 2
-
-        for cycle in range(max_test_fix_cycles + 1):
-            try:
-                self._execute_antigravity_with_429_rotation(
-                    workspace_dir=active_ws,
-                    prompt=coding_prompt,
-                    phase="coding",
-                    rotations_log=rotations_log,
-                )
-            except UXSessionExpiredError as exc:
-                _transition(
-                    "SESSION_EXPIRED",
-                    error_code="ALL_ACCOUNTS_QUOTA_EXHAUSTED",
-                    error_message=str(exc),
-                )
-                self.hub.send_ntfy_alert(
-                    title="[AG-Job] Kuota Seluruh Akun Habis",
-                    message=(
-                        f"Job {spec.job_id} pada node {self.config.device_id} dijeda ke "
-                        "SESSION_EXPIRED karena seluruh akun switchboard terkena limit 429."
-                    ),
-                    priority=4,
-                    tags=["key", "warning"],
-                )
-                return WorkerRunSummary(
-                    job_id=spec.job_id,
-                    final_state="SESSION_EXPIRED",
-                    active_workspace=str(active_ws),
-                    ux_bypassed=ux_was_bypassed,
-                    account_rotations=rotations_log,
-                )
-
-            _transition("TESTING")
-            tests_ok, failure_detail, cmds_run = self._run_test_suite(
-                workspace_dir=active_ws,
-                stack_name=stack_name,
-                package_manager=package_manager,
+            # 6. PACKING -> READY_FOR_PULL
+            self._raise_if_cancelled(spec.job_id)
+            _transition("PACKING")
+            outbox_zip = self.config.workspaces_outbox / f"{spec.job_id}-outbox.agpack.zip"
+            pack_info = self._pack_fn(
+                spec.job_id,
+                active_ws,
+                outbox_zip,
+                self.config,
+                conv_id,
+                self._subprocess_runner,
             )
-            executed_tests = cmds_run
-            if tests_ok:
-                break
+            out_archive_str = str(pack_info["archive_path"])
+            out_sha256_str = str(pack_info["archive_sha256"])
 
-            if cycle < max_test_fix_cycles:
-                _transition("CODING")
-                coding_prompt = f"Fix failing lint/tests:\n{failure_detail}"
-            else:
-                _transition(
-                    "FAILED_INTEGRITY_HALT",
-                    error_code="TESTS_FAILED_MAX_RETRIES",
-                    error_message=failure_detail[:400],
-                )
-                self.hub.send_ntfy_alert(
-                    title="[AG-Job] Pengujian Gagal",
-                    message=(
-                        f"Job {spec.job_id} pada node {self.config.device_id} berhenti karena "
-                        "tes gagal melewati batas retry."
-                    ),
-                    priority=5,
-                    tags=["rotating_light", "octagonal_sign"],
-                )
-                return WorkerRunSummary(
-                    job_id=spec.job_id,
-                    final_state="FAILED_INTEGRITY_HALT",
-                    active_workspace=str(active_ws),
-                    ux_bypassed=ux_was_bypassed,
-                    account_rotations=rotations_log,
-                    executed_test_commands=executed_tests,
-                )
+            _transition(
+                "READY_FOR_PULL",
+                outbox_archive_path=out_archive_str,
+                outbox_sha256=out_sha256_str,
+            )
+            self.hub.send_ntfy_alert(
+                title="[AG-Job] READY_FOR_PULL",
+                message=(
+                    f"Job {spec.job_id} pada node {self.config.device_id} telah selesai dikemas "
+                    "dan berada di status READY_FOR_PULL."
+                ),
+                priority=3,
+                tags=["package", "white_check_mark"],
+            )
 
-        # 6. PACKING -> READY_FOR_PULL
-        _transition("PACKING")
-        outbox_zip = self.config.workspaces_outbox / f"{spec.job_id}-outbox.agpack.zip"
-        pack_info = self._pack_fn(
-            spec.job_id,
-            active_ws,
-            outbox_zip,
-            self.config,
-            conv_id,
-            self._subprocess_runner,
-        )
-        out_archive_str = str(pack_info["archive_path"])
-        out_sha256_str = str(pack_info["archive_sha256"])
-
-        _transition(
-            "READY_FOR_PULL",
-            outbox_archive_path=out_archive_str,
-            outbox_sha256=out_sha256_str,
-        )
-        self.hub.send_ntfy_alert(
-            title="[AG-Job] READY_FOR_PULL",
-            message=(
-                f"Job {spec.job_id} pada node {self.config.device_id} telah selesai dikemas "
-                "dan berada di status READY_FOR_PULL."
-            ),
-            priority=3,
-            tags=["package", "white_check_mark"],
-        )
-
-        return WorkerRunSummary(
-            job_id=spec.job_id,
-            final_state="READY_FOR_PULL",
-            active_workspace=str(active_ws),
-            outbox_archive=out_archive_str,
-            outbox_sha256=out_sha256_str,
-            ux_bypassed=ux_was_bypassed,
-            account_rotations=rotations_log,
-            executed_test_commands=executed_tests,
-        )
+            return WorkerRunSummary(
+                job_id=spec.job_id,
+                final_state="READY_FOR_PULL",
+                active_workspace=str(active_ws),
+                outbox_archive=out_archive_str,
+                outbox_sha256=out_sha256_str,
+                ux_bypassed=ux_was_bypassed,
+                account_rotations=rotations_log,
+                executed_test_commands=executed_tests,
+            )
+        except JobCancelledError:
+            try:
+                _transition("CANCELLED", error_code="USER_CANCELLED", error_message="Aborted on node")
+            except Exception:
+                pass
+            return WorkerRunSummary(
+                job_id=spec.job_id,
+                final_state="CANCELLED",
+                active_workspace=str(active_ws),
+                ux_bypassed=ux_was_bypassed,
+                account_rotations=rotations_log,
+                executed_test_commands=executed_tests,
+            )
+        finally:
+            self._current_job_id = None
 
 
 def main(argv: list[str] | None = None) -> int:

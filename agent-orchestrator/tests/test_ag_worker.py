@@ -265,6 +265,90 @@ def test_full_ag_worker_pipeline_with_plan_approval_429_rotation_and_outbox_pack
     assert "[AG-Job] READY_FOR_PULL" in ntfy_titles
 
 
+def test_ag_worker_handoff_resume_and_auto_stack_resolution(tmp_path: Path) -> None:
+    src_ws = tmp_path / "handoff_src"
+    src_ws.mkdir()
+    (src_ws / "notes.md").write_text("Build REST API with pytest.\n", encoding="utf-8")
+
+    src_gemini = tmp_path / "handoff_gemini"
+    conv_id = "conv-handoff-01"
+    brain_dir = src_gemini / "antigravity" / "brain" / conv_id
+    brain_dir.mkdir(parents=True)
+    (brain_dir / "task.md").write_text("- [x] Setup repo\n- [ ] Build endpoints\n", encoding="utf-8")
+    (brain_dir / "implementation_plan.md").write_text(
+        "# Plan\nSelected Stack: python/uv\n", encoding="utf-8"
+    )
+
+    packed = pack_project(
+        workspace_root=src_ws,
+        output_archive=tmp_path / "handoff.agpack.zip",
+        gemini_home=src_gemini,
+        conversation_id=conv_id,
+        job_id="job_handoff_01",
+        override_stack="auto",
+        override_pm="auto",
+        require_plan_approval=False,
+    )
+
+    cfg = NodeConfig(
+        device_id="hub-k31am",
+        device_role="HUB_AGENT",
+        bearer_token="tok_handoff",
+        workspaces_inbox=tmp_path / "ws" / "inbox",
+        workspaces_active=tmp_path / "ws" / "active",
+        workspaces_outbox=tmp_path / "ws" / "outbox",
+        workspaces_pkg_cache=tmp_path / "ws" / "pkg-cache",
+        ssd_state_root=tmp_path / "ssd-state",
+        gemini_home=tmp_path / "worker_gemini",
+        ntfy_enabled=False,
+    )
+
+    stack_updates: list[tuple[str, str]] = []
+    prompts_seen: list[str] = []
+
+    class DummyHub(HubClient):
+        def transition_job_state(self, job_id: str, new_state: str, current_state: str | None = None, **kwargs: object) -> None:
+            return
+
+        def update_job_stack(self, job_id: str, stack: str, package_manager: str) -> None:
+            stack_updates.append((stack, package_manager))
+
+        def send_ntfy_alert(self, title: str, message: str, priority: int = 3, tags: list[str] | None = None) -> bool:
+            return True
+
+    def fake_gui(ws: Path, prompt: str, phase: str) -> subprocess.CompletedProcess[str]:
+        prompts_seen.append(prompt)
+        (ws / "pyproject.toml").write_text('[project]\nname="app"\n', encoding="utf-8")
+        return subprocess.CompletedProcess(["antigravity"], 0, stdout="OK", stderr="")
+
+    def fake_runner(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(argv, 0, stdout="OK", stderr="")
+
+    worker = AntigravityJobWorker(
+        config=cfg,
+        hub_client=DummyHub(cfg),
+        ag_gui_runner=fake_gui,
+        subprocess_runner=fake_runner,
+    )
+    summary = worker.execute_job(
+        JobSpec(
+            job_id="job_handoff_01",
+            archive_path=Path(packed.archive_path),
+            expected_sha256=packed.archive_sha256,
+            job_type="handoff",
+            resume_prompt="Finish endpoint tests",
+            require_plan_approval_override=False,
+        )
+    )
+
+    assert summary.final_state == "READY_FOR_PULL"
+    assert stack_updates == [("python", "uv")]
+    assert any("HANDOFF RESUME" in p and "Finish endpoint tests" in p for p in prompts_seen)
+    manifest_after = json.loads((Path(summary.active_workspace) / "ag-manifest.json").read_text(encoding="utf-8"))
+    assert manifest_after["stack"]["name"] == "python"
+    assert manifest_after["stack"]["package_manager"] == "uv"
+
+
 def test_security_audit_no_shell_true_or_os_system_in_agent_orchestrator() -> None:
     """Audit AST: pastikan 0 penggunaan `shell=True` maupun `os.system` / `os.popen`."""
     src_dir = Path(__file__).resolve().parents[1] / "src" / "ag_orchestrator"

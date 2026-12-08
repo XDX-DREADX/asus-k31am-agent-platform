@@ -174,6 +174,34 @@ class HubClient:
     def fetch_job_detail(self, job_id: str) -> dict[str, Any]:
         return self._request_json(method="GET", path=f"/api/jobs/{job_id}", require_auth=True)
 
+    def update_job_stack(self, job_id: str, stack_name: str, package_manager: str) -> None:
+        """Memperbarui stack & package_manager job (mis. setelah resolved dari mode `auto`)."""
+        db_path = self.config.sqlite_db_path
+        if db_path.is_file():
+            try:
+                conn = sqlite3.connect(str(db_path), timeout=5.0)
+                try:
+                    conn.execute(
+                        "UPDATE jobs SET stack = ?, package_manager = ? WHERE job_id = ?",
+                        (stack_name, package_manager, job_id),
+                    )
+                    conn.commit()
+                finally:
+                    conn.close()
+            except sqlite3.Error:
+                pass
+
+        if self.config.hub_base_url:
+            try:
+                self._request_json(
+                    method="PATCH",
+                    path=f"/api/jobs/{job_id}/stack",
+                    payload={"stack": stack_name, "package_manager": package_manager},
+                    require_auth=True,
+                )
+            except HubClientError:
+                pass
+
     def _update_local_sqlite_job(
         self,
         job_id: str,

@@ -33,18 +33,23 @@ def detect_project_stack(
     workspace_root: Path,
     override_stack: str | None = None,
     override_pm: str | None = None,
+    allow_auto_fallback: bool = False,
 ) -> DetectedStack:
     """
     Mendeteksi stack proyek secara otomatis sesuai urutan indikator proyek:
     1. Flutter (`pubspec.yaml`) -> `flutter` atau `dart`
     2. Node.js (`package.json`) -> `pnpm` (`pnpm-lock.yaml`) atau `npm`
     3. Python (`pyproject.toml` / `uv.lock` / `requirements.txt` / `setup.py`) -> `uv` atau `pip`
+    Jika `override_stack == 'auto'` atau `allow_auto_fallback=True` saat indikator belum ada,
+    mengembalikan `auto/auto` (Choose the Best — Let Agent Decide).
     """
     if override_stack:
         if override_stack not in SUPPORTED_STACKS:
             raise ScaffolderError(
                 f"Stack '{override_stack}' tidak didukung oleh kontrak: {list(SUPPORTED_STACKS)}"
             )
+        if override_stack == "auto":
+            return _build_stack_spec(workspace_root, "auto", "auto")
         allowed_pms = SUPPORTED_STACKS[override_stack]
         pm = override_pm or allowed_pms[0]
         if pm not in allowed_pms:
@@ -97,6 +102,9 @@ def detect_project_stack(
             pm = override_pm
         return _build_stack_spec(workspace_root, "python", pm)
 
+    if allow_auto_fallback:
+        return _build_stack_spec(workspace_root, "auto", "auto")
+
     raise ScaffolderError(
         f"Tidak dapat mendeteksi stack proyek di '{workspace_root}'. "
         "Sediakan package.json, pyproject.toml/requirements.txt, pubspec.yaml, atau --stack."
@@ -106,6 +114,14 @@ def detect_project_stack(
 def _build_stack_spec(workspace_root: Path, stack_name: str, pm: str) -> DetectedStack:
     if stack_name not in SUPPORTED_STACKS or pm not in SUPPORTED_STACKS[stack_name]:
         raise ScaffolderError(f"Kombinasi stack='{stack_name}' & pm='{pm}' melanggar kontrak.")
+
+    if stack_name == "auto":
+        return DetectedStack(
+            "auto",
+            "auto",
+            "auto",
+            {"install": None, "lint": None, "test": None, "build": None},
+        )
 
     if stack_name == "nodejs":
         if pm == "pnpm":
@@ -173,6 +189,14 @@ def build_hydration_command_and_env(
 
     cache_subdir_name = PKG_CACHE_SUBDIRS.get(package_manager)
     cache_dir = (cache_root / cache_subdir_name) if (cache_subdir_name and cache_root.is_dir()) else None
+
+    if stack_name == "auto":
+        try:
+            detected = detect_project_stack(workspace_root)
+            stack_name = detected.name
+            package_manager = detected.package_manager
+        except ScaffolderError:
+            return [], env
 
     if stack_name == "nodejs":
         if package_manager == "pnpm":
