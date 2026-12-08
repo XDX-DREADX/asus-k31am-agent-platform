@@ -359,6 +359,15 @@ gate_3_no_remote_or_vault_sessions() {
             return 1
         fi
     fi
+
+    # Cek endpoint aktivitas ringan PrakosoDrive (:8484) jika layanan sedang berjalan
+    if command -v curl >/dev/null 2>&1; then
+        local drive_act
+        drive_act="$(curl -fsS --max-time 2 "http://127.0.0.1:${AG_PRAKOSODRIVE_PORT}/api/activity" 2>/dev/null || true)"
+        if [[ -n "${drive_act}" ]] && [[ "${drive_act}" == *'"busy":true'* || "${drive_act}" == *'"safe_to_shutdown":false'* ]]; then
+            return 1
+        fi
+    fi
     return 0
 }
 

@@ -174,6 +174,16 @@ if ($gate3NoVaultTransfer) {
         }
     }
 }
+if ($gate3NoVaultTransfer) {
+    try {
+        $actResp = Invoke-RestMethod -Uri "http://127.0.0.1:$prakosoDrivePort/api/activity" -Method Get -TimeoutSec 2 -ErrorAction SilentlyContinue
+        if ($actResp -and ($actResp.busy -eq $true -or $actResp.safe_to_shutdown -eq $false)) {
+            $gate3NoVaultTransfer = $false
+        }
+    } catch {
+        # Best effort when PrakosoDrive service is offline
+    }
+}
 $gate3NoSmbOpen = $gate3NoVaultTransfer
 
 $gate4NoPackProc = $true

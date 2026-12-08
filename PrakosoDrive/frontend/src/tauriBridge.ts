@@ -25,6 +25,7 @@ export async function computeFileSha256(file: File): Promise<string> {
 export async function deleteVerifiedLocalSource(
   localPath: string,
   expectedSha256: string,
+  expectedSizeBytes: number,
 ): Promise<boolean> {
   if (!isTauriNativeApp() || !localPath || !expectedSha256) {
     return false;
@@ -40,6 +41,7 @@ export async function deleteVerifiedLocalSource(
   return w.__TAURI_INTERNALS__.invoke<boolean>('delete_verified_local_source', {
     localPath,
     expectedSha256,
+    expectedSizeBytes,
   });
 }
 

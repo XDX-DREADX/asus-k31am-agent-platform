@@ -243,9 +243,16 @@ export const SystemStorageView: React.FC<SystemStorageViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-gutter-sm border-t border-border-subtle font-mono text-mono-sm text-on-surface-muted">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-border-subtle font-mono text-mono-sm text-on-surface-muted">
             <span>LAN: Samba SMB3 (:445)</span>
-            <span>Remote: FileBrowser Tailscale (:8484)</span>
+            <a
+              href={`${window.location.protocol}//${window.location.hostname}:8484`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline font-semibold"
+            >
+              PrakosoDrive Family Admin (:8484) ↗
+            </a>
           </div>
         </section>
       </div>

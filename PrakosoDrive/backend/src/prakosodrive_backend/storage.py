@@ -1,8 +1,8 @@
 """
 Manajemen penyimpanan fisik PrakosoDrive pada `/srv/ag/personal` (atau `C:\\ag-platform\\personal`):
-- Menjamin subdirektori `{users,shared,.trash,.thumbnails}`.
-- Proteksi path traversal (menolak `..`, null byte, atau symlink keluar root).
-- Atomic staging memakai file sementara `*.agpart` + verifikasi SHA-256 sebelum `os.replace`.
+- Menjamin subdirektori `{users,shared,.trash,.thumbnails}` serta ruang terisolasi per user (`users/<username>/`, `.trash/<username>/`).
+- Proteksi path traversal & symlink escape (menolak `..`, null byte, atau symlink keluar root).
+- Atomic staging memakai file sementara `*.agpart` + verifikasi SHA-256 + mode non-executable `0640` sebelum `os.replace`.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from .db import DriveDatabase, utc_now_iso
 
 
 class StorageSecurityError(ValueError):
-    """Dilempar saat terdeteksi path traversal atau nama file berbahaya."""
+    """Dilempar saat terdeteksi path traversal, symlink escape, atau nama file berbahaya."""
 
 
 class IntegrityMismatchError(ValueError):
@@ -29,21 +29,59 @@ class IntegrityMismatchError(ValueError):
 
 VAULT_SUBDIRS = ("users", "shared", ".trash", ".thumbnails")
 
+INLINE_SAFE_MIME_EXACT = frozenset({
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "application/pdf",
+})
 
-def ensure_vault_layout(storage_root: Path) -> None:
+
+def is_inline_preview_safe(mime_type: str) -> bool:
+    clean = (mime_type or "").split(";", 1)[0].strip().lower()
+    if clean in INLINE_SAFE_MIME_EXACT:
+        return True
+    if clean.startswith("video/") or clean.startswith("audio/"):
+        return True
+    return False
+
+
+def ensure_vault_layout(storage_root: Path, usernames: list[str] | None = None) -> None:
     storage_root.mkdir(parents=True, exist_ok=True)
     for sub in VAULT_SUBDIRS:
         (storage_root / sub).mkdir(parents=True, exist_ok=True)
+    for uname in usernames or []:
+        safe_u = sanitize_filename(uname)
+        (storage_root / "users" / safe_u).mkdir(parents=True, exist_ok=True)
+        (storage_root / ".trash" / safe_u).mkdir(parents=True, exist_ok=True)
 
 
 def sanitize_filename(name: str) -> str:
-    cleaned = name.strip().replace("\\", "/").split("/")[-1]
-    if not cleaned or cleaned in (".", "..") or "\x00" in cleaned:
+    raw = name.strip()
+    if not raw or "/" in raw or "\\" in raw or ".." in raw or "\x00" in raw or ":" in raw or raw in (".", ".."):
         raise StorageSecurityError("Nama file atau folder tidak valid.")
-    return cleaned
+    return raw
 
 
-def resolve_safe_path(storage_root: Path, rel_path: str) -> Path:
+def sanitize_relative_subpath(rel_subpath: str) -> list[str]:
+    if "\x00" in rel_subpath or rel_subpath.startswith("/") or rel_subpath.startswith("\\"):
+        raise StorageSecurityError("Path relatif tidak boleh absolut atau mengandung null byte.")
+    raw_parts = rel_subpath.replace("\\", "/").split("/")
+    clean_parts: list[str] = []
+    for p in raw_parts:
+        part = p.strip()
+        if not part:
+            continue
+        if part in (".", "..") or ":" in part or "\x00" in part:
+            raise StorageSecurityError("Terdeteksi path traversal atau karakter terlarang pada relative_path.")
+        clean_parts.append(part)
+    if not clean_parts:
+        raise StorageSecurityError("relative_path tidak boleh kosong.")
+    return clean_parts
+
+
+def resolve_safe_path(allowed_root: Path, rel_path: str) -> Path:
     if "\x00" in rel_path or rel_path.startswith("/") or rel_path.startswith("\\"):
         raise StorageSecurityError("Path relatif tidak boleh absolut atau mengandung null byte.")
     parts = [p for p in rel_path.replace("\\", "/").split("/") if p]
@@ -51,13 +89,31 @@ def resolve_safe_path(storage_root: Path, rel_path: str) -> Path:
         raise StorageSecurityError("Terdeteksi path traversal ('..').")
     if parts and ":" in parts[0]:
         raise StorageSecurityError("Path tidak boleh memuat prefix drive.")
-    root_resolved = storage_root.resolve()
+    root_resolved = allowed_root.resolve()
+
+    # Walk setiap segmen untuk memblokir symlink escape sebelum mencapai target
+    cur = allowed_root
+    if cur.exists() and cur.is_symlink():
+        raise StorageSecurityError("Symlink pada root vault ditolak.")
+    for part in parts:
+        cur = cur / part
+        if cur.exists() and cur.is_symlink():
+            raise StorageSecurityError(f"Symlink escape terdeteksi pada segmen '{part}'.")
+
     candidate = (root_resolved.joinpath(*parts)).resolve() if parts else root_resolved
     try:
         candidate.relative_to(root_resolved)
     except ValueError as exc:
         raise StorageSecurityError("Path keluar dari batas root Personal Vault.") from exc
     return candidate
+
+
+def enforce_non_executable_0640(path: Path) -> None:
+    """Memastikan setiap file yang disimpan ke vault memiliki izin non-executable 0640."""
+    try:
+        os.chmod(path, 0o640)
+    except OSError:
+        pass
 
 
 def compute_sha256_file(path: Path) -> str:
@@ -76,7 +132,7 @@ def write_atomic_via_agpart(
     stream: BinaryIO,
     expected_sha256: str = "",
 ) -> tuple[int, str]:
-    """Menulis stream ke file sementara `*.agpart`, verifikasi SHA-256, lalu rename atomik."""
+    """Menulis stream ke file sementara `*.agpart`, verifikasi SHA-256, chmod 0640, lalu rename atomik."""
     target_path.parent.mkdir(parents=True, exist_ok=True)
     agpart_path = target_path.parent / f".{target_path.name}.{secrets.token_hex(6)}.agpart"
     h = hashlib.sha256()
@@ -95,7 +151,9 @@ def write_atomic_via_agpart(
             raise IntegrityMismatchError(
                 f"SHA-256 mismatch: expected {expected_sha256.lower()}, got {digest}"
             )
+        enforce_non_executable_0640(agpart_path)
         os.replace(agpart_path, target_path)
+        enforce_non_executable_0640(target_path)
         return total, digest
     except Exception:
         agpart_path.unlink(missing_ok=True)
@@ -117,7 +175,9 @@ def finalize_agpart_file(
                 f"SHA-256 mismatch: expected {expected_sha256.lower()}, got {digest}"
             )
         target_path.parent.mkdir(parents=True, exist_ok=True)
+        enforce_non_executable_0640(agpart_path)
         os.replace(agpart_path, target_path)
+        enforce_non_executable_0640(target_path)
         return size_bytes, digest
     except Exception:
         agpart_path.unlink(missing_ok=True)
@@ -144,12 +204,16 @@ def infer_item_type_and_mime(filename: str) -> tuple[str, str, str]:
             ".gif": "image/gif",
             ".svg": "image/svg+xml",
         }.get(ext, "image/jpeg")
-        badge = "RAW" if ext in (".raw", ".dng") else ("HDR" if ext == ".png" else "12 MP")
+        badge = "RAW" if ext in (".raw", ".dng") else ("HDR" if ext == ".png" else ("SVG" if ext == ".svg" else "12 MP"))
         return "photo", mime, badge
     if ext in (".mp4", ".mov", ".mkv", ".webm", ".avi"):
         return "video", "video/mp4", "4K"
+    if ext in (".mp3", ".wav", ".ogg", ".flac", ".m4a"):
+        return "other", "audio/mpeg", "AUDIO"
     if ext == ".pdf":
         return "doc", "application/pdf", "PDF"
+    if ext in (".html", ".htm"):
+        return "doc", "text/html", "HTML"
     if ext in (".doc", ".docx", ".txt", ".md", ".csv", ".xlsx"):
         return "doc", "application/octet-stream" if ext == ".docx" else "text/plain", "DOC"
     if ext in (".zip", ".tar", ".zst", ".gz", ".7z"):
@@ -157,7 +221,12 @@ def infer_item_type_and_mime(filename: str) -> tuple[str, str, str]:
     return "other", "application/octet-stream", "FILE"
 
 
-def _make_sample_png(color_top: tuple[int, int, int], color_bottom: tuple[int, int, int], width: int = 320, height: int = 200) -> bytes:
+def _make_sample_png(
+    color_top: tuple[int, int, int],
+    color_bottom: tuple[int, int, int],
+    width: int = 320,
+    height: int = 200,
+) -> bytes:
     def chunk(tag: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
@@ -167,7 +236,6 @@ def _make_sample_png(color_top: tuple[int, int, int], color_bottom: tuple[int, i
         r = int(color_top[0] * (1 - t) + color_bottom[0] * t)
         g = int(color_top[1] * (1 - t) + color_bottom[1] * t)
         b = int(color_top[2] * (1 - t) + color_bottom[2] * t)
-        # Subtle warm sun circle near upper right
         row = bytearray([0])
         for x in range(width):
             dx = x - int(width * 0.72)
@@ -182,12 +250,21 @@ def _make_sample_png(color_top: tuple[int, int, int], color_bottom: tuple[int, i
 
 
 def _make_sample_pdf(title: str) -> bytes:
-    text = f"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj\n4 0 obj << /Length 44 >> stream\nBT /F1 18 Tf 72 720 Td ({title}) Tj ET\nendstream endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"
+    text = (
+        f"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
+        f"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
+        f"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj\n"
+        f"4 0 obj << /Length 44 >> stream\nBT /F1 18 Tf 72 720 Td ({title}) Tj ET\nendstream endobj\n"
+        f"trailer << /Root 1 0 R >>\n%%EOF\n"
+    )
     return text.encode("ascii", errors="ignore")
 
 
 def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id: str) -> None:
-    ensure_vault_layout(storage_root)
+    ensure_vault_layout(
+        storage_root,
+        usernames=["budi.prakoso", "alya.prakoso", "siti.prakoso", "rafi.prakoso"],
+    )
     with db.connect() as conn:
         count = conn.execute("SELECT COUNT(*) FROM drive_items").fetchone()[0]
         if count > 0:
@@ -195,27 +272,29 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
 
         now = utc_now_iso()
         folders = [
-            ("fld-liburan-2026", None, "Liburan 2026", "users/family/Liburan 2026", "u-alya", "Alya K.", 1, ""),
-            ("fld-bali-beach", "fld-liburan-2026", "Bali Beach Photos", "users/family/Liburan 2026/Bali Beach Photos", "u-alya", "Alya K.", 1, "Bali 2026"),
-            ("fld-hotel-flights", "fld-liburan-2026", "Hotel & Flights", "users/family/Liburan 2026/Hotel & Flights", "u-alya", "Alya K.", 1, ""),
-            ("fld-dokumen-pajak", None, "Dokumen_Pajak", "shared/Dokumen_Pajak", "u-budi", "Budi Prakoso", 1, ""),
-            ("fld-liburan-bali", None, "Liburan_Bali", "shared/Liburan_Bali", "u-budi", "Budi Prakoso", 1, "Bali 2026"),
-            ("fld-tugas-rafi", None, "Tugas_Sekolah_Rafi", "shared/Tugas_Sekolah_Rafi", "u-budi", "Budi Prakoso", 1, ""),
+            ("fld-liburan-2026", None, "Liburan 2026", "users/budi.prakoso/Liburan 2026", "u-budi", "Budi Prakoso", hub_device_id, 0, ""),
+            ("fld-bali-beach", "fld-liburan-2026", "Bali Beach Photos", "users/budi.prakoso/Liburan 2026/Bali Beach Photos", "u-budi", "Budi Prakoso", hub_device_id, 0, "Bali 2026"),
+            ("fld-hotel-flights", "fld-liburan-2026", "Hotel & Flights", "users/budi.prakoso/Liburan 2026/Hotel & Flights", "u-budi", "Budi Prakoso", hub_device_id, 0, ""),
+            ("fld-alya-private", None, "Catatan Pribadi Alya", "users/alya.prakoso/Catatan Pribadi Alya", "u-alya", "Alya K.", hub_device_id, 0, ""),
+            ("fld-dokumen-pajak", None, "Dokumen_Pajak", "shared/Dokumen_Pajak", "u-budi", "Budi Prakoso", hub_device_id, 1, ""),
+            ("fld-liburan-bali", None, "Liburan_Bali", "shared/Liburan_Bali", "u-budi", "Budi Prakoso", hub_device_id, 1, "Bali 2026"),
+            ("fld-tugas-rafi", None, "Tugas_Sekolah_Rafi", "shared/Tugas_Sekolah_Rafi", "u-budi", "Budi Prakoso", hub_device_id, 1, ""),
+            ("fld-cold-archive", None, "Cold_Archive_2024", ".cold-nodes/laptop-i5-cold/shared/Cold_Archive_2024", "u-budi", "Budi Prakoso", "laptop-i5-cold", 1, ""),
         ]
-        for fid, pid, name, rel_path, uid, uname, is_shared, album in folders:
+        for fid, pid, name, rel_path, uid, uname, node_id, is_shared, album in folders:
             resolve_safe_path(storage_root, rel_path).mkdir(parents=True, exist_ok=True)
             conn.execute(
                 """
                 INSERT INTO drive_items (
-                    item_id, parent_id, name, item_type, mime_type, rel_path,
+                    item_id, parent_id, name, item_type, mime_type, rel_path, orig_rel_path,
                     size_bytes, sha256, owner_user_id, owner_name, node_id,
                     is_shared, is_starred, is_trashed, album_name, media_badge, created_at, updated_at
-                ) VALUES (?, ?, ?, 'folder', 'inode/directory', ?, 0, '', ?, ?, ?, ?, 0, 0, ?, '', ?, ?)
+                ) VALUES (?, ?, ?, 'folder', 'inode/directory', ?, ?, 0, '', ?, ?, ?, ?, 0, 0, ?, '', ?, ?)
                 """,
-                (fid, pid, name, rel_path, uid, uname, hub_device_id, is_shared, album, now, now),
+                (fid, pid, name, rel_path, rel_path, uid, uname, node_id, is_shared, album, now, now),
             )
 
-        sample_files: list[tuple[str, str | None, str, str, str, bytes, str, str, int, int, str, str]] = [
+        sample_files: list[tuple[str, str | None, str, str, str, bytes, str, str, str, int, int, str, str]] = [
             (
                 "itm-bali-sunset",
                 "fld-liburan-2026",
@@ -223,9 +302,10 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 "photo",
                 "image/png",
                 _make_sample_png((37, 99, 235), (249, 115, 22)),
-                "u-alya",
-                "Alya K.",
-                1,
+                "u-budi",
+                "Budi Prakoso",
+                hub_device_id,
+                0,
                 0,
                 "Bali 2026",
                 "HDR",
@@ -239,7 +319,8 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 _make_sample_pdf("PrakosoDrive - Itinerary Bali 2026"),
                 "u-budi",
                 "Budi Prakoso",
-                1,
+                hub_device_id,
+                0,
                 0,
                 "",
                 "PDF",
@@ -251,8 +332,9 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 "doc",
                 "text/plain",
                 b"Daftar Perlengkapan Liburan Keluarga Prakoso 2026:\n- Kamera & Tripod\n- Powerbank\n- Dokumen KTP/KK\n",
-                "u-alya",
-                "Alya K.",
+                "u-budi",
+                "Budi Prakoso",
+                hub_device_id,
                 0,
                 0,
                 "",
@@ -265,12 +347,28 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 "photo",
                 "image/png",
                 _make_sample_png((14, 165, 233), (16, 185, 129)),
-                "u-alya",
-                "Alya K.",
-                1,
+                "u-budi",
+                "Budi Prakoso",
+                hub_device_id,
+                0,
                 0,
                 "Bali 2026",
                 "RAW",
+            ),
+            (
+                "itm-alya-secret-note",
+                "fld-alya-private",
+                "Rencana_Kejutan_Alya.txt",
+                "doc",
+                "text/plain",
+                b"Dokumen privat milik Alya K. (terisolasi per user).",
+                "u-alya",
+                "Alya K.",
+                hub_device_id,
+                0,
+                0,
+                "",
+                "DOC",
             ),
             (
                 "itm-borobudur-dawn",
@@ -281,6 +379,7 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 _make_sample_png((99, 102, 241), (245, 158, 11)),
                 "u-budi",
                 "Budi Prakoso",
+                hub_device_id,
                 1,
                 0,
                 "Yogyakarta",
@@ -295,6 +394,7 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 _make_sample_png((236, 72, 153), (139, 92, 246)),
                 "u-siti",
                 "Sari Prakoso",
+                hub_device_id,
                 1,
                 0,
                 "Family Dinners",
@@ -309,10 +409,26 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 _make_sample_pdf("Kartu Keluarga Prakoso 2026 - Verified"),
                 "u-budi",
                 "Budi Prakoso",
+                hub_device_id,
                 1,
                 0,
                 "",
                 "PDF",
+            ),
+            (
+                "itm-cold-archive-zip",
+                "fld-cold-archive",
+                "Arsip_Foto_Keluarga_2024.zip",
+                "archive",
+                "application/zip",
+                b"PK\x05\x06" + b"\x00" * 18,
+                "u-budi",
+                "Budi Prakoso",
+                "laptop-i5-cold",
+                1,
+                0,
+                "",
+                "ZIP",
             ),
             (
                 "itm-old-receipt",
@@ -323,6 +439,7 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 _make_sample_pdf("Archived Receipt 2024"),
                 "u-budi",
                 "Budi Prakoso",
+                hub_device_id,
                 0,
                 1,
                 "",
@@ -331,25 +448,26 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
         ]
 
         parent_paths = {f[0]: f[3] for f in folders}
-        for iid, pid, name, itype, mime, raw_bytes, uid, uname, is_shared, is_trashed, album, badge in sample_files:
+        for iid, pid, name, itype, mime, raw_bytes, uid, uname, node_id, is_shared, is_trashed, album, badge in sample_files:
             if is_trashed:
-                rel_path = f".trash/{name}"
+                rel_path = f".trash/budi.prakoso/{iid}_{name}"
             elif pid and pid in parent_paths:
                 rel_path = f"{parent_paths[pid]}/{name}"
             else:
-                rel_path = f"users/family/{name}"
+                rel_path = f"users/budi.prakoso/{name}"
             target = resolve_safe_path(storage_root, rel_path)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw_bytes)
+            enforce_non_executable_0640(target)
             digest = hashlib.sha256(raw_bytes).hexdigest()
             conn.execute(
                 """
                 INSERT INTO drive_items (
-                    item_id, parent_id, name, item_type, mime_type, rel_path,
+                    item_id, parent_id, name, item_type, mime_type, rel_path, orig_rel_path,
                     size_bytes, sha256, owner_user_id, owner_name, node_id,
                     is_shared, is_starred, is_trashed, trashed_at, album_name, media_badge,
                     created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     iid,
@@ -358,11 +476,12 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                     itype,
                     mime,
                     rel_path,
+                    rel_path,
                     len(raw_bytes),
                     digest,
                     uid,
                     uname,
-                    hub_device_id,
+                    node_id,
                     is_shared,
                     is_trashed,
                     now if is_trashed else None,
@@ -373,7 +492,6 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
                 ),
             )
 
-        # Permissions for shared folders
         perms = [
             ("fld-dokumen-pajak", "u-budi", "owner"),
             ("fld-dokumen-pajak", "u-siti", "editor"),
@@ -394,3 +512,5 @@ def seed_initial_drive_data(db: DriveDatabase, storage_root: Path, hub_device_id
 def move_file_safely(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(src), str(dst))
+    if dst.is_file():
+        enforce_non_executable_0640(dst)

@@ -52,6 +52,7 @@ export function App(): React.ReactElement {
   const [nodes, setNodes] = useState<StorageNode[]>([]);
   const [rules, setRules] = useState<BackupRule[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState('hub-k31am-primary');
+  const [filterNodeId, setFilterNodeId] = useState<string | null>(null);
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [previewItem, setPreviewItem] = useState<DriveItem | null>(null);
@@ -99,6 +100,7 @@ export function App(): React.ReactElement {
         itemType: typeFilter,
         search: searchQuery,
         sortBy,
+        nodeId: filterNodeId,
       }),
       driveApi.listNodes(),
       driveApi.listRules(),
@@ -109,7 +111,7 @@ export function App(): React.ReactElement {
     setNodes(nodesRes);
     setRules(rulesRes);
     setMembers(membersRes);
-  }, [activeTab, parentId, typeFilter, searchQuery, sortBy]);
+  }, [activeTab, parentId, typeFilter, searchQuery, sortBy, filterNodeId]);
 
   // Initial session check
   useEffect(() => {
@@ -170,11 +172,14 @@ export function App(): React.ReactElement {
       ? selectedNodeId
       : 'hub-k31am-primary';
 
+    const manifestEntries: Array<{ relative_path: string; sha256: string; size_bytes: number; localPath: string }> = [];
     for (const file of Array.from(files)) {
       const sha256 = await computeFileSha256(file);
+      const relPath = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
       setUploadProgress({ filename: file.name, percent: 5, speedMbps: 0, sha256 });
       const res = await driveApi.uploadFileWithProgress(file, {
         parentId,
+        relativePath: relPath,
         targetNodeId: targetNode,
         expectedSha256: sha256,
         isShared: activeTab === 'shared',
@@ -182,10 +187,29 @@ export function App(): React.ReactElement {
           setUploadProgress({ filename: file.name, percent, speedMbps, sha256 }),
       });
 
-      if (verifiedMove && isTauriNativeApp() && res.verified) {
-        const localPath = (file as File & { path?: string }).path || '';
-        if (localPath) {
-          await deleteVerifiedLocalSource(localPath, res.sha256);
+      manifestEntries.push({
+        relative_path: relPath,
+        sha256: res.sha256,
+        size_bytes: res.size_bytes,
+        localPath: (file as File & { path?: string }).path || '',
+      });
+    }
+
+    if (verifiedMove && isTauriNativeApp() && manifestEntries.length > 0) {
+      const verifyRes = await driveApi.verifyUploadManifest({
+        parent_id: parentId,
+        is_shared: activeTab === 'shared',
+        entries: manifestEntries.map(({ relative_path, sha256, size_bytes }) => ({
+          relative_path,
+          sha256,
+          size_bytes,
+        })),
+      });
+      if (verifyRes.safe_to_delete_local_source) {
+        for (const entry of manifestEntries) {
+          if (entry.localPath) {
+            await deleteVerifiedLocalSource(entry.localPath, entry.sha256, entry.size_bytes);
+          }
         }
       }
     }
@@ -343,8 +367,16 @@ export function App(): React.ReactElement {
               <button
                 key={n.node_id}
                 type="button"
-                onClick={() => setActiveTab('nodes')}
-                className="w-full p-2.5 rounded-xl bg-light-surface-container-low/65 dark:bg-dark-surface-container-high/45 border border-light-outline-variant/40 dark:border-dark-outline-variant/40 text-left hover:border-light-primary/50"
+                onClick={() => {
+                  setFilterNodeId(n.node_id === filterNodeId ? null : n.node_id);
+                  setActiveTab('my-drive');
+                  setParentId(null);
+                }}
+                className={`w-full p-2.5 rounded-xl border text-left hover:border-light-primary/50 ${
+                  filterNodeId === n.node_id
+                    ? 'bg-light-primary-container/50 dark:bg-dark-primary-container/30 border-light-primary'
+                    : 'bg-light-surface-container-low/65 dark:bg-dark-surface-container-high/45 border-light-outline-variant/40 dark:border-dark-outline-variant/40'
+                }`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-semibold truncate">{n.node_name}</span>
@@ -508,6 +540,21 @@ export function App(): React.ReactElement {
             />
           ) : (
             <>
+              {filterNodeId && (
+                <div className="glass-panel rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-mono">
+                    Menampilkan katalog node: <strong>{nodes.find((n) => n.node_id === filterNodeId)?.node_name || filterNodeId}</strong>
+                    {nodes.find((n) => n.node_id === filterNodeId)?.status === 'OFFLINE' && ' (Offline Cold Storage Catalog)'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFilterNodeId(null)}
+                    className="px-2.5 py-1 rounded-lg bg-light-primary-container text-light-on-primary-container font-semibold"
+                  >
+                    Tampilkan Semua
+                  </button>
+                </div>
+              )}
               {/* Breadcrumbs, Filter Pills, Sort */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>

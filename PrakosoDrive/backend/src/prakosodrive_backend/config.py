@@ -48,6 +48,7 @@ class DriveSettings:
     hub_device_name: str = "ASUS K31AM-J"
     tailscale_ip: str = "100.64.0.1"
     bootstrap_password: str = "prakoso2026"
+    hub_bootstrap_token: str = ""
     session_ttl_hours: int = 168
 
     @classmethod
@@ -75,5 +76,6 @@ class DriveSettings:
             hub_device_name=env.get("AG_DEVICE_NAME", "ASUS K31AM-J"),
             tailscale_ip=env.get("AG_TAILSCALE_IP", "100.64.0.1"),
             bootstrap_password=env.get("AG_PRAKOSODRIVE_BOOTSTRAP_PASSWORD", "prakoso2026"),
+            hub_bootstrap_token=env.get("AG_HUB_BOOTSTRAP_TOKEN", ""),
             session_ttl_hours=int(env.get("AG_PRAKOSODRIVE_SESSION_TTL_HOURS", "168")),
         )

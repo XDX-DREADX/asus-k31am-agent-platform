@@ -100,7 +100,7 @@ export const AgentSetupWizard: React.FC<AgentSetupWizardProps> = ({
         pts.push('FastAPI Control Plane Hub (:8765), SQLite WAL /srv/ag/ssd-state/hub.db, & Web UI static dist/.');
       }
       if (hasVault) {
-        pts.push('Personal Vault terisolasi /srv/ag/personal (150 GB SSD loopback / HDD AG_VAULT_HDD), Samba SMB3 LAN, & FileBrowser Tailscale (:8484).');
+        pts.push('Personal Vault terisolasi /srv/ag/personal (150 GB SSD loopback / HDD AG_VAULT_HDD), Samba SMB3 LAN, & PrakosoDrive (:8484).');
       }
     } else {
       pts.push('Hierarki C:\\ag-platform\\workspaces\\{inbox,active,outbox,pkg-cache} & C:\\ag-platform\\ssd-state\\ + TightVNC/websockify noVNC (:6080).');
@@ -203,7 +203,7 @@ export const AgentSetupWizard: React.FC<AgentSetupWizardProps> = ({
             [
               { id: 'agent', label: 'Agent Worker', hint: 'Eksekutor job & UX Chromium' },
               { id: 'hub', label: 'Hub Utama', hint: 'FastAPI Head Control (:8765)' },
-              { id: 'vault', label: 'Personal Vault', hint: 'SMB + FileBrowser terisolasi' },
+              { id: 'vault', label: 'Personal Vault', hint: 'SMB + PrakosoDrive (:8484) terisolasi' },
             ] as Array<{ id: RoleModule; label: string; hint: string }>
           ).map((mod) => {
             const checked = roles.includes(mod.id);

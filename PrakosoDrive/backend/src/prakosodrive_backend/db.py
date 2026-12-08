@@ -19,17 +19,57 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+try:
+    from argon2 import PasswordHasher as _Argon2PasswordHasher
+    from argon2.exceptions import VerifyMismatchError as _Argon2VerifyMismatchError
+
+    _ARGON2_HASHER: Any = _Argon2PasswordHasher()
+except ImportError:  # pragma: no cover
+    _ARGON2_HASHER = None
+    _Argon2VerifyMismatchError = ValueError  # type: ignore[misc,assignment]
+
+
 def hash_password(password: str, salt: str | None = None) -> str:
+    if _ARGON2_HASHER is not None and salt is None:
+        return str(_ARGON2_HASHER.hash(password))
     use_salt = salt or secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), use_salt.encode("utf-8"), 120_000)
-    return f"{use_salt}${digest.hex()}"
+    digest = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=use_salt.encode("utf-8"),
+        n=16384,
+        r=8,
+        p=1,
+    )
+    return f"scrypt${use_salt}${digest.hex()}"
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
+    if stored_hash.startswith("$argon2"):
+        if _ARGON2_HASHER is None:
+            return False
+        try:
+            return bool(_ARGON2_HASHER.verify(stored_hash, password))
+        except Exception:
+            return False
+    if stored_hash.startswith("scrypt$"):
+        parts = stored_hash.split("$", 2)
+        if len(parts) != 3:
+            return False
+        _, salt, expected_hex = parts
+        candidate = hashlib.scrypt(
+            password.encode("utf-8"),
+            salt=salt.encode("utf-8"),
+            n=16384,
+            r=8,
+            p=1,
+        ).hex()
+        return hmac.compare_digest(candidate, expected_hex)
     if "$" not in stored_hash:
         return False
     salt, expected_hex = stored_hash.split("$", 1)
-    candidate = hash_password(password, salt=salt).split("$", 1)[1]
+    candidate = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000
+    ).hex()
     return hmac.compare_digest(candidate, expected_hex)
 
 
@@ -87,6 +127,7 @@ CREATE TABLE IF NOT EXISTS drive_items (
     item_type TEXT NOT NULL CHECK (item_type IN ('folder', 'photo', 'video', 'doc', 'archive', 'other')),
     mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
     rel_path TEXT NOT NULL,
+    orig_rel_path TEXT NOT NULL DEFAULT '',
     size_bytes INTEGER NOT NULL DEFAULT 0,
     sha256 TEXT NOT NULL DEFAULT '',
     owner_user_id TEXT NOT NULL,
@@ -144,8 +185,10 @@ CREATE TABLE IF NOT EXISTS migrations (
 CREATE TABLE IF NOT EXISTS chunked_uploads (
     upload_id TEXT PRIMARY KEY,
     parent_id TEXT,
+    relative_path TEXT NOT NULL DEFAULT '',
     filename TEXT NOT NULL,
     target_node_id TEXT NOT NULL,
+    is_shared INTEGER NOT NULL DEFAULT 0,
     total_size INTEGER NOT NULL,
     expected_sha256 TEXT NOT NULL DEFAULT '',
     temp_agpart_path TEXT NOT NULL,
@@ -192,6 +235,16 @@ class DriveDatabase:
         with self.connect() as conn:
             conn.executescript(SCHEMA_SQL)
 
+            # Idempotent schema migrations for existing drive.db
+            item_cols = {r[1] for r in conn.execute("PRAGMA table_info(drive_items)").fetchall()}
+            if "orig_rel_path" not in item_cols:
+                conn.execute("ALTER TABLE drive_items ADD COLUMN orig_rel_path TEXT NOT NULL DEFAULT ''")
+            upl_cols = {r[1] for r in conn.execute("PRAGMA table_info(chunked_uploads)").fetchall()}
+            if "relative_path" not in upl_cols:
+                conn.execute("ALTER TABLE chunked_uploads ADD COLUMN relative_path TEXT NOT NULL DEFAULT ''")
+            if "is_shared" not in upl_cols:
+                conn.execute("ALTER TABLE chunked_uploads ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 0")
+
             existing_users = conn.execute("SELECT COUNT(*) FROM family_users").fetchone()[0]
             if existing_users == 0:
                 pw_hash = hash_password(bootstrap_password)
@@ -217,7 +270,7 @@ class DriveDatabase:
                         hub_device_id,
                         hub_device_name,
                         "linux",
-                        "Debian 12 Linux \u00b7 systemd :8484",
+                        "Debian 12 \u00b7 Primary Hub",
                         "Primary Hub",
                         "primary_hot",
                         "storage_node",

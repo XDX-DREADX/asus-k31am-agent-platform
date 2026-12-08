@@ -1,16 +1,19 @@
 """
 FastAPI Backend untuk PrakosoDrive (Personal Family Cloud Storage pada port 8484).
 Mendukung:
-- Autentikasi keluarga & RBAC (Owner, Editor, Viewer)
-- File/Folder CRUD, atomic & chunked `*.agpart` upload dengan verifikasi SHA-256
-- Shared Family Permissions Matrix & Photos/Memories Gallery
-- Multi-Node Vault Sync (`POST /api/drive/nodes/register`, `heartbeat`, `GET /api/drive/nodes`)
-- Cross-Node Cold Storage Migration (`POST /api/drive/migrations`, `GET /api/drive/migrations/{migration_id}`)
+- Autentikasi keluarga (Argon2id) & RBAC (Owner, Editor, Viewer) + integrasi Family Admin Hub
+- Isolasi ruang pribadi per user (`users/<username>/`) & Trash per user (`.trash/<username>/`)
+- File/Folder CRUD, atomic & chunked `*.agpart` upload dengan `relative_path`, mode `0640`, & manifest verification
+- Header keamanan `X-Content-Type-Options: nosniff` & `Content-Disposition: attachment` untuk file non-pratinjau
+- Endpoint aktivitas ringan `GET /api/activity` untuk Safe-Idle Shutdown Gate 3
+- Multi-Node Vault Sync (`POST /api/drive/nodes/register`, `heartbeat`, `catalog`, `GET /api/drive/nodes`)
+- Bidirectional Cross-Node Cold Storage Migration (`POST /api/drive/migrations`, `GET /api/drive/migrations/{migration_id}`)
 - Penyajian SPA frontend Glassmorphism di `/`
 """
 
 from __future__ import annotations
 
+import hmac
 import json
 import secrets
 import shutil
@@ -26,17 +29,20 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import STRICT_CORS_ORIGIN_REGEX, DriveSettings
-from .db import DriveDatabase, hash_password, utc_now_iso, verify_password
+from .db import DriveDatabase, hash_password, hash_token, utc_now_iso, verify_password
 from .storage import (
     IntegrityMismatchError,
     StorageSecurityError,
+    compute_sha256_file,
     copy_with_agpart_verified,
     ensure_vault_layout,
     finalize_agpart_file,
     infer_item_type_and_mime,
+    is_inline_preview_safe,
     move_file_safely,
     resolve_safe_path,
     sanitize_filename,
+    sanitize_relative_subpath,
     seed_initial_drive_data,
     write_atomic_via_agpart,
 )
@@ -58,6 +64,10 @@ class InviteMemberRequest(BaseModel):
     device_hint: str = "Web Browser \u00b7 Home Wi-Fi"
 
 
+class UpdateMemberRoleRequest(BaseModel):
+    role: str = Field(pattern="^(owner|editor|viewer)$")
+
+
 class CreateFolderRequest(BaseModel):
     name: str
     parent_id: str | None = None
@@ -75,14 +85,28 @@ class UpdatePermissionsRequest(BaseModel):
 
 class ChunkUploadInitRequest(BaseModel):
     filename: str
+    relative_path: str = ""
     parent_id: str | None = None
     target_node_id: str | None = None
+    is_shared: bool = False
     total_size: int = 0
     expected_sha256: str = ""
 
 
 class ChunkUploadCompleteRequest(BaseModel):
     expected_sha256: str = ""
+
+
+class ManifestVerifyEntry(BaseModel):
+    relative_path: str
+    sha256: str
+    size_bytes: int
+
+
+class VerifyManifestRequest(BaseModel):
+    parent_id: str | None = None
+    is_shared: bool = False
+    entries: list[ManifestVerifyEntry]
 
 
 class NodeRegisterRequest(BaseModel):
@@ -92,7 +116,10 @@ class NodeRegisterRequest(BaseModel):
     is_laptop: bool = False
     drive_base_url: str = ""
     storage_root: str = "/srv/ag/personal"
-    storage_tier: str = Field(default="secondary_warm", pattern="^(primary_hot|secondary_warm|cold_archive|client_only)$")
+    storage_tier: str = Field(
+        default="secondary_warm",
+        pattern="^(primary_hot|secondary_warm|cold_archive|client_only)$",
+    )
     total_bytes: int = 0
     free_bytes: int = 0
     ip_address: str = ""
@@ -104,6 +131,19 @@ class NodeHeartbeatRequest(BaseModel):
     total_bytes: int | None = None
     free_bytes: int | None = None
     battery_pct: int | None = None
+
+
+class NodeCatalogEntry(BaseModel):
+    name: str
+    rel_path: str
+    item_type: str = Field(default="other", pattern="^(folder|photo|video|doc|archive|other)$")
+    mime_type: str = "application/octet-stream"
+    size_bytes: int = 0
+    sha256: str = ""
+
+
+class NodeCatalogSyncRequest(BaseModel):
+    entries: list[NodeCatalogEntry]
 
 
 class PairingCodeRequest(BaseModel):
@@ -139,6 +179,12 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.state.db = db
 
+    @app.middleware("http")
+    async def add_security_headers(request: Request, call_next: Any) -> Any:
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        return response
+
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=STRICT_CORS_ORIGIN_REGEX,
@@ -155,6 +201,11 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             return parts[1].strip()
         return ""
 
+    def _is_valid_hub_admin_header(x_ag_hub_token: str | None) -> bool:
+        if not cfg.hub_bootstrap_token or not x_ag_hub_token:
+            return False
+        return hmac.compare_digest(x_ag_hub_token.strip(), cfg.hub_bootstrap_token)
+
     def get_current_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         token = _extract_token(authorization)
         user = db.get_user_by_token(token)
@@ -164,13 +215,119 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
 
     def require_editor_or_owner(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         if user["role"] not in ("owner", "editor"):
-            raise HTTPException(status_code=403, detail="Akses ditolak: akun Viewer hanya memiliki izin baca.")
+            raise HTTPException(
+                status_code=403,
+                detail="Akses ditolak: akun Viewer hanya memiliki izin baca.",
+            )
         return user
 
     def require_owner(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         if user["role"] != "owner":
-            raise HTTPException(status_code=403, detail="Akses ditolak: tindakan ini khusus Owner keluarga.")
+            raise HTTPException(
+                status_code=403,
+                detail="Akses ditolak: tindakan ini khusus Owner keluarga.",
+            )
         return user
+
+    def require_family_admin_or_hub(
+        authorization: str | None = Header(default=None),
+        x_ag_hub_token: str | None = Header(default=None, alias="X-AG-Hub-Token"),
+    ) -> dict[str, Any]:
+        if _is_valid_hub_admin_header(x_ag_hub_token):
+            return {"user_id": "hub-admin", "role": "owner", "username": "hub-admin"}
+        token = _extract_token(authorization)
+        user = db.get_user_by_token(token)
+        if not user or user["role"] != "owner":
+            raise HTTPException(
+                status_code=403,
+                detail="Akses ditolak: memerlukan akun Owner atau token Head Control Hub.",
+            )
+        return user
+
+    def _assert_item_access(row: Any, user: dict[str, Any], write: bool = False) -> None:
+        if not row:
+            raise HTTPException(status_code=404, detail="Item tidak ditemukan.")
+        if not bool(row["is_shared"]):
+            if row["owner_user_id"] != user["user_id"]:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Akses ditolak: file pribadi milik anggota keluarga lain.",
+                )
+        elif write and user["role"] not in ("owner", "editor"):
+            raise HTTPException(
+                status_code=403,
+                detail="Akses ditolak: akun Viewer tidak dapat mengubah folder bersama.",
+            )
+
+    def _user_base_rel(user: dict[str, Any], is_shared: bool, target_node_id: str) -> str:
+        prefix = f".cold-nodes/{target_node_id}/" if target_node_id != cfg.hub_device_id else ""
+        if is_shared:
+            return f"{prefix}shared"
+        return f"{prefix}users/{sanitize_filename(user['username'])}"
+
+    def _ensure_folder_chain(
+        conn: Any,
+        folder_parts: list[str],
+        parent_id: str | None,
+        is_shared: bool,
+        target_node_id: str,
+        user: dict[str, Any],
+    ) -> tuple[str | None, str, bool]:
+        cur_pid = parent_id
+        cur_shared = is_shared
+        if cur_pid:
+            p_row = conn.execute(
+                "SELECT * FROM drive_items WHERE item_id = ? AND item_type = 'folder' AND is_trashed = 0",
+                (cur_pid,),
+            ).fetchone()
+            _assert_item_access(p_row, user, write=True)
+            base_rel = str(p_row["rel_path"])
+            cur_shared = bool(p_row["is_shared"]) or cur_shared
+        else:
+            base_rel = _user_base_rel(user, cur_shared, target_node_id)
+
+        now = utc_now_iso()
+        for folder_name in folder_parts:
+            existing = conn.execute(
+                """
+                SELECT * FROM drive_items
+                 WHERE parent_id IS ? AND name = ? AND item_type = 'folder' AND is_trashed = 0
+                   AND (is_shared = 1 OR owner_user_id = ?)
+                """,
+                (cur_pid, folder_name, user["user_id"]),
+            ).fetchone()
+            if existing:
+                cur_pid = existing["item_id"]
+                base_rel = str(existing["rel_path"])
+                continue
+            rel_path = f"{base_rel}/{folder_name}"
+            resolve_safe_path(cfg.storage_root, rel_path).mkdir(parents=True, exist_ok=True)
+            fid = f"fld-{secrets.token_hex(6)}"
+            conn.execute(
+                """
+                INSERT INTO drive_items (
+                    item_id, parent_id, name, item_type, mime_type, rel_path, orig_rel_path,
+                    size_bytes, sha256, owner_user_id, owner_name, node_id,
+                    is_shared, is_starred, is_trashed, album_name, media_badge, created_at, updated_at
+                ) VALUES (?, ?, ?, 'folder', 'inode/directory', ?, ?, 0, '', ?, ?, ?, ?, 0, 0, '', '', ?, ?)
+                """,
+                (
+                    fid,
+                    cur_pid,
+                    folder_name,
+                    rel_path,
+                    rel_path,
+                    user["user_id"],
+                    user["display_name"],
+                    target_node_id,
+                    int(cur_shared),
+                    now,
+                    now,
+                ),
+            )
+            cur_pid = fid
+            base_rel = rel_path
+        return cur_pid, base_rel, cur_shared
 
     def _refresh_primary_node_quota() -> None:
         ensure_vault_layout(cfg.storage_root)
@@ -200,8 +357,33 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             "timestamp": utc_now_iso(),
         }
 
+    @app.get("/api/activity")
+    def activity_status() -> dict[str, Any]:
+        """Endpoint ringan untuk Safe-Idle Shutdown Gate 3 pada port 8484."""
+        with db.connect() as conn:
+            active_uploads = int(conn.execute("SELECT COUNT(*) FROM chunked_uploads").fetchone()[0])
+            active_migrations = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM migrations WHERE state IN ('QUEUED', 'TRANSFERRING', 'VERIFYING_SHA256')"
+                ).fetchone()[0]
+            )
+        agpart_count = (
+            sum(1 for _ in cfg.storage_root.rglob("*.agpart"))
+            if cfg.storage_root.is_dir()
+            else 0
+        )
+        busy = (active_uploads + active_migrations + agpart_count) > 0
+        return {
+            "status": "ok",
+            "busy": busy,
+            "active_uploads": active_uploads,
+            "active_migrations": active_migrations,
+            "active_agpart_files": agpart_count,
+            "safe_to_shutdown": not busy,
+        }
+
     # ------------------------------------------------------------------
-    # Authentication & Family Members
+    # Authentication & Family Members (Connected to Head Control Hub)
     # ------------------------------------------------------------------
     @app.post("/api/auth/login")
     def login(body: LoginRequest) -> dict[str, Any]:
@@ -231,9 +413,11 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         body: SwitchUserRequest,
         user: dict[str, Any] = Depends(get_current_user),
     ) -> dict[str, Any]:
-        # Allows Owner to test/switch family profiles or user to switch within authenticated session
         if user["role"] != "owner" and body.user_id != user["user_id"]:
-            raise HTTPException(status_code=403, detail="Hanya Owner yang dapat mengganti akun keluarga secara langsung.")
+            raise HTTPException(
+                status_code=403,
+                detail="Hanya Owner yang dapat mengganti akun keluarga secara langsung.",
+            )
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM family_users WHERE user_id = ?", (body.user_id,)).fetchone()
         if not row:
@@ -255,8 +439,6 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
     def logout(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         token = _extract_token(authorization)
         if token:
-            from .db import hash_token
-
             with db.connect() as conn:
                 conn.execute("DELETE FROM sessions WHERE token_hash = ?", (hash_token(token),))
         return {"ok": True}
@@ -266,7 +448,14 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         return {"user": user}
 
     @app.get("/api/family/members")
-    def list_family_members(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    def list_family_members(
+        authorization: str | None = Header(default=None),
+        x_ag_hub_token: str | None = Header(default=None, alias="X-AG-Hub-Token"),
+    ) -> dict[str, Any]:
+        if not _is_valid_hub_admin_header(x_ag_hub_token):
+            user = db.get_user_by_token(_extract_token(authorization))
+            if not user:
+                raise HTTPException(status_code=401, detail="Autentikasi PrakosoDrive diperlukan.")
         with db.connect() as conn:
             rows = conn.execute(
                 "SELECT user_id, username, display_name, initials, role, device_hint, created_at FROM family_users ORDER BY created_at ASC"
@@ -276,16 +465,17 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
     @app.post("/api/family/members")
     def invite_family_member(
         body: InviteMemberRequest,
-        user: dict[str, Any] = Depends(require_owner),
+        _admin: dict[str, Any] = Depends(require_family_admin_or_hub),
     ) -> dict[str, Any]:
         uid = f"u-{secrets.token_hex(4)}"
         words = [w for w in body.display_name.strip().split() if w]
         initials = (words[0][0] + (words[1][0] if len(words) > 1 else "")).upper() if words else "FM"
         now = utc_now_iso()
+        clean_username = sanitize_filename(body.username.strip().lower())
         with db.connect() as conn:
             exists = conn.execute(
                 "SELECT 1 FROM family_users WHERE lower(username) = ?",
-                (body.username.strip().lower(),),
+                (clean_username,),
             ).fetchone()
             if exists:
                 raise HTTPException(status_code=409, detail="Username keluarga sudah terdaftar.")
@@ -296,7 +486,7 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
                 """,
                 (
                     uid,
-                    body.username.strip().lower(),
+                    clean_username,
                     body.display_name.strip(),
                     initials,
                     body.role,
@@ -305,16 +495,36 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
                     now,
                 ),
             )
+        ensure_vault_layout(cfg.storage_root, usernames=[clean_username])
         return {
             "member": {
                 "user_id": uid,
-                "username": body.username.strip().lower(),
+                "username": clean_username,
                 "display_name": body.display_name.strip(),
                 "initials": initials,
                 "role": body.role,
                 "device_hint": body.device_hint,
             }
         }
+
+    @app.patch("/api/family/members/{user_id}")
+    def update_family_member_role(
+        user_id: str,
+        body: UpdateMemberRoleRequest,
+        _admin: dict[str, Any] = Depends(require_family_admin_or_hub),
+    ) -> dict[str, Any]:
+        with db.connect() as conn:
+            row = conn.execute("SELECT * FROM family_users WHERE user_id = ?", (user_id,)).fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Anggota keluarga tidak ditemukan.")
+            conn.execute("UPDATE family_users SET role = ? WHERE user_id = ?", (body.role, user_id))
+            updated = dict(
+                conn.execute(
+                    "SELECT user_id, username, display_name, initials, role, device_hint, created_at FROM family_users WHERE user_id = ?",
+                    (user_id,),
+                ).fetchone()
+            )
+        return {"member": updated}
 
     # ------------------------------------------------------------------
     # Drive Items, Folders, Atomic & Chunked *.agpart Upload
@@ -329,11 +539,13 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         node_id: str | None = Query(default=None),
         user: dict[str, Any] = Depends(get_current_user),
     ) -> dict[str, Any]:
-        clauses = []
+        clauses: list[str] = []
         params: list[Any] = []
 
         if tab == "trash":
             clauses.append("is_trashed = 1")
+            clauses.append("owner_user_id = ?")
+            params.append(user["user_id"])
         else:
             clauses.append("is_trashed = 0")
             if tab == "shared":
@@ -341,19 +553,29 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
                 if parent_id:
                     clauses.append("parent_id = ?")
                     params.append(parent_id)
-                elif not search:
+                elif not search and not node_id:
                     clauses.append("parent_id IS NULL")
             elif tab == "photos":
                 clauses.append("item_type IN ('photo', 'video')")
+                clauses.append("(is_shared = 1 OR owner_user_id = ?)")
+                params.append(user["user_id"])
             elif tab == "recent":
                 clauses.append("item_type != 'folder'")
+                clauses.append("(is_shared = 1 OR owner_user_id = ?)")
+                params.append(user["user_id"])
             else:
-                if not search:
-                    if parent_id:
-                        clauses.append("parent_id = ?")
-                        params.append(parent_id)
-                    else:
-                        clauses.append("parent_id IS NULL")
+                if node_id:
+                    clauses.append("(is_shared = 1 OR owner_user_id = ?)")
+                    params.append(user["user_id"])
+                else:
+                    clauses.append("is_shared = 0 AND owner_user_id = ?")
+                    params.append(user["user_id"])
+                    if not search:
+                        if parent_id:
+                            clauses.append("parent_id = ?")
+                            params.append(parent_id)
+                        else:
+                            clauses.append("parent_id IS NULL")
 
         if item_type and item_type != "all":
             clauses.append("item_type = ?")
@@ -374,6 +596,9 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
 
         sql = f"SELECT * FROM drive_items WHERE {' AND '.join(clauses)} ORDER BY {order_clause}"
         with db.connect() as conn:
+            if parent_id:
+                p_check = conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (parent_id,)).fetchone()
+                _assert_item_access(p_check, user, write=False)
             rows = conn.execute(sql, params).fetchall()
             breadcrumbs: list[dict[str, str]] = []
             cur_pid = parent_id
@@ -426,67 +651,53 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         node_id = _validate_storage_target(body.target_node_id)
-        base_rel = "shared" if body.is_shared else "users/family"
         with db.connect() as conn:
-            if body.parent_id:
-                parent_row = conn.execute(
-                    "SELECT rel_path, is_shared FROM drive_items WHERE item_id = ? AND item_type = 'folder'",
-                    (body.parent_id,),
-                ).fetchone()
-                if not parent_row:
-                    raise HTTPException(status_code=404, detail="Folder induk tidak ditemukan.")
-                base_rel = parent_row["rel_path"]
-            rel_path = f"{base_rel}/{safe_name}"
             try:
-                disk_path = resolve_safe_path(cfg.storage_root, rel_path)
+                fid, _rel, _shared = _ensure_folder_chain(
+                    conn,
+                    [safe_name],
+                    parent_id=body.parent_id,
+                    is_shared=body.is_shared,
+                    target_node_id=node_id,
+                    user=user,
+                )
             except StorageSecurityError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
-            disk_path.mkdir(parents=True, exist_ok=True)
-            fid = f"fld-{secrets.token_hex(6)}"
-            now = utc_now_iso()
-            conn.execute(
-                """
-                INSERT INTO drive_items (
-                    item_id, parent_id, name, item_type, mime_type, rel_path,
-                    size_bytes, sha256, owner_user_id, owner_name, node_id,
-                    is_shared, is_starred, is_trashed, album_name, media_badge, created_at, updated_at
-                ) VALUES (?, ?, ?, 'folder', 'inode/directory', ?, 0, '', ?, ?, ?, ?, 0, 0, '', '', ?, ?)
-                """,
-                (fid, body.parent_id, safe_name, rel_path, user["user_id"], user["display_name"], node_id, int(body.is_shared), now, now),
-            )
             created = dict(conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (fid,)).fetchone())
         return {"item": created}
 
     @app.post("/api/drive/files/upload")
     def upload_file_atomic(
         file: UploadFile = File(...),
+        relative_path: str = Form(default=""),
         parent_id: str | None = Form(default=None),
         target_node_id: str | None = Form(default=None),
         expected_sha256: str = Form(default=""),
         is_shared: bool = Form(default=False),
         user: dict[str, Any] = Depends(require_editor_or_owner),
     ) -> dict[str, Any]:
-        raw_name = file.filename or "untitled.bin"
         try:
-            safe_name = sanitize_filename(raw_name)
+            if relative_path.strip():
+                parts = sanitize_relative_subpath(relative_path)
+                folder_parts, safe_name = parts[:-1], sanitize_filename(parts[-1])
+            else:
+                folder_parts = []
+                safe_name = sanitize_filename(file.filename or "untitled.bin")
         except StorageSecurityError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         node_id = _validate_storage_target(target_node_id)
-        base_rel = "shared" if is_shared else "users/family"
         with db.connect() as conn:
-            if parent_id:
-                parent_row = conn.execute(
-                    "SELECT rel_path, is_shared FROM drive_items WHERE item_id = ? AND item_type = 'folder'",
-                    (parent_id,),
-                ).fetchone()
-                if not parent_row:
-                    raise HTTPException(status_code=404, detail="Folder tujuan tidak ditemukan.")
-                base_rel = parent_row["rel_path"]
-                is_shared = bool(parent_row["is_shared"]) or is_shared
-
-            rel_path = f"{base_rel}/{safe_name}"
             try:
+                resolved_pid, base_rel, resolved_shared = _ensure_folder_chain(
+                    conn,
+                    folder_parts,
+                    parent_id=parent_id,
+                    is_shared=is_shared,
+                    target_node_id=node_id,
+                    user=user,
+                )
+                rel_path = f"{base_rel}/{safe_name}"
                 disk_path = resolve_safe_path(cfg.storage_root, rel_path)
             except StorageSecurityError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -504,24 +715,25 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             conn.execute(
                 """
                 INSERT INTO drive_items (
-                    item_id, parent_id, name, item_type, mime_type, rel_path,
+                    item_id, parent_id, name, item_type, mime_type, rel_path, orig_rel_path,
                     size_bytes, sha256, owner_user_id, owner_name, node_id,
                     is_shared, is_starred, is_trashed, album_name, media_badge, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)
                 """,
                 (
                     iid,
-                    parent_id,
+                    resolved_pid,
                     safe_name,
                     itype,
                     mime,
+                    rel_path,
                     rel_path,
                     size_bytes,
                     digest,
                     user["user_id"],
                     user["display_name"],
                     node_id,
-                    int(is_shared),
+                    int(resolved_shared),
                     "Bali 2026" if itype in ("photo", "video") else "",
                     badge,
                     now,
@@ -531,7 +743,7 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             created = dict(conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (iid,)).fetchone())
 
         _refresh_primary_node_quota()
-        return {"item": created, "sha256": digest, "verified": True}
+        return {"item": created, "sha256": digest, "size_bytes": size_bytes, "verified": True}
 
     @app.post("/api/drive/uploads/init")
     def init_chunked_upload(
@@ -539,12 +751,20 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         user: dict[str, Any] = Depends(require_editor_or_owner),
     ) -> dict[str, Any]:
         try:
-            safe_name = sanitize_filename(body.filename)
+            if body.relative_path.strip():
+                parts = sanitize_relative_subpath(body.relative_path)
+                clean_rel = "/".join(parts)
+                safe_name = sanitize_filename(parts[-1])
+            else:
+                safe_name = sanitize_filename(body.filename)
+                clean_rel = ""
         except StorageSecurityError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         node_id = _validate_storage_target(body.target_node_id)
         uid = f"upl-{secrets.token_hex(6)}"
-        agpart_rel = f".trash/{uid}.{safe_name}.agpart"
+        uname = sanitize_filename(user["username"])
+        ensure_vault_layout(cfg.storage_root, usernames=[uname])
+        agpart_rel = f".trash/{uname}/{uid}.{safe_name}.agpart"
         agpart_path = resolve_safe_path(cfg.storage_root, agpart_rel)
         agpart_path.parent.mkdir(parents=True, exist_ok=True)
         agpart_path.write_bytes(b"")
@@ -552,15 +772,17 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             conn.execute(
                 """
                 INSERT INTO chunked_uploads (
-                    upload_id, parent_id, filename, target_node_id, total_size,
-                    expected_sha256, temp_agpart_path, bytes_received, owner_user_id, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                    upload_id, parent_id, relative_path, filename, target_node_id, is_shared,
+                    total_size, expected_sha256, temp_agpart_path, bytes_received, owner_user_id, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
                 """,
                 (
                     uid,
                     body.parent_id,
+                    clean_rel,
                     safe_name,
                     node_id,
+                    int(body.is_shared),
                     body.total_size,
                     body.expected_sha256,
                     str(agpart_path),
@@ -579,7 +801,7 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         data = await request.body()
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM chunked_uploads WHERE upload_id = ?", (upload_id,)).fetchone()
-            if not row:
+            if not row or row["owner_user_id"] != user["user_id"]:
                 raise HTTPException(status_code=404, detail="Sesi upload .agpart tidak ditemukan.")
             agpart_path = Path(row["temp_agpart_path"])
             with agpart_path.open("ab") as fp:
@@ -599,19 +821,22 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM chunked_uploads WHERE upload_id = ?", (upload_id,)).fetchone()
-            if not row:
+            if not row or row["owner_user_id"] != user["user_id"]:
                 raise HTTPException(status_code=404, detail="Sesi upload tidak ditemukan.")
             expected = body.expected_sha256 or row["expected_sha256"]
-            base_rel = "users/family"
-            is_shared = 0
-            if row["parent_id"]:
-                p_row = conn.execute(
-                    "SELECT rel_path, is_shared FROM drive_items WHERE item_id = ?",
-                    (row["parent_id"],),
-                ).fetchone()
-                if p_row:
-                    base_rel = p_row["rel_path"]
-                    is_shared = int(p_row["is_shared"])
+            folder_parts: list[str] = []
+            if row["relative_path"]:
+                parts = sanitize_relative_subpath(row["relative_path"])
+                folder_parts = parts[:-1]
+
+            resolved_pid, base_rel, resolved_shared = _ensure_folder_chain(
+                conn,
+                folder_parts,
+                parent_id=row["parent_id"],
+                is_shared=bool(row["is_shared"]),
+                target_node_id=row["target_node_id"],
+                user=user,
+            )
             rel_path = f"{base_rel}/{row['filename']}"
             target_path = resolve_safe_path(cfg.storage_root, rel_path)
             try:
@@ -628,24 +853,25 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             conn.execute(
                 """
                 INSERT INTO drive_items (
-                    item_id, parent_id, name, item_type, mime_type, rel_path,
+                    item_id, parent_id, name, item_type, mime_type, rel_path, orig_rel_path,
                     size_bytes, sha256, owner_user_id, owner_name, node_id,
                     is_shared, is_starred, is_trashed, album_name, media_badge, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, '', ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, '', ?, ?, ?)
                 """,
                 (
                     iid,
-                    row["parent_id"],
+                    resolved_pid,
                     row["filename"],
                     itype,
                     mime,
+                    rel_path,
                     rel_path,
                     size_bytes,
                     digest,
                     user["user_id"],
                     user["display_name"],
                     row["target_node_id"],
-                    is_shared,
+                    int(resolved_shared),
                     badge,
                     now,
                     now,
@@ -654,7 +880,68 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             conn.execute("DELETE FROM chunked_uploads WHERE upload_id = ?", (upload_id,))
             created = dict(conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (iid,)).fetchone())
         _refresh_primary_node_quota()
-        return {"item": created, "sha256": digest, "verified": True}
+        return {"item": created, "sha256": digest, "size_bytes": size_bytes, "verified": True}
+
+    @app.post("/api/drive/uploads/verify-manifest")
+    def verify_upload_manifest(
+        body: VerifyManifestRequest,
+        user: dict[str, Any] = Depends(require_editor_or_owner),
+    ) -> dict[str, Any]:
+        """
+        Verifikasi manifest all-or-nothing untuk Verified Move folder upload:
+        100% entri wajib cocok `sha256` & `size_bytes` pada disk sebelum klien
+        Tauri (.exe/.apk) diizinkan menghapus folder sumber lokal.
+        """
+        failed: list[dict[str, Any]] = []
+        verified_count = 0
+        with db.connect() as conn:
+            base_rel = _user_base_rel(user, body.is_shared, cfg.hub_device_id)
+            if body.parent_id:
+                p_row = conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (body.parent_id,)).fetchone()
+                _assert_item_access(p_row, user, write=False)
+                base_rel = str(p_row["rel_path"])
+
+            for entry in body.entries:
+                try:
+                    parts = sanitize_relative_subpath(entry.relative_path)
+                    rel_path = f"{base_rel}/{'/'.join(parts)}"
+                    disk_path = resolve_safe_path(cfg.storage_root, rel_path)
+                except StorageSecurityError as exc:
+                    failed.append({"relative_path": entry.relative_path, "reason": str(exc)})
+                    continue
+
+                item_row = conn.execute(
+                    """
+                    SELECT * FROM drive_items
+                     WHERE rel_path = ? AND is_trashed = 0 AND (is_shared = 1 OR owner_user_id = ?)
+                    """,
+                    (rel_path, user["user_id"]),
+                ).fetchone()
+                if not item_row or not disk_path.is_file():
+                    failed.append({"relative_path": entry.relative_path, "reason": "missing_on_server"})
+                    continue
+                actual_size = disk_path.stat().st_size
+                actual_sha = compute_sha256_file(disk_path)
+                if actual_size != entry.size_bytes or actual_sha.lower() != entry.sha256.strip().lower():
+                    failed.append(
+                        {
+                            "relative_path": entry.relative_path,
+                            "reason": "checksum_or_size_mismatch",
+                            "expected_sha256": entry.sha256.lower(),
+                            "actual_sha256": actual_sha,
+                        }
+                    )
+                    continue
+                verified_count += 1
+
+        all_ok = len(body.entries) > 0 and len(failed) == 0
+        return {
+            "all_verified": all_ok,
+            "total_entries": len(body.entries),
+            "verified_count": verified_count,
+            "failed_entries": failed,
+            "safe_to_delete_local_source": all_ok,
+        }
 
     @app.get("/api/drive/items/{item_id}/content")
     def get_item_content(
@@ -669,15 +956,27 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             raise HTTPException(status_code=401, detail="Autentikasi diperlukan untuk mengakses file.")
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (item_id,)).fetchone()
-        if not row or row["item_type"] == "folder":
+        _assert_item_access(row, user, write=False)
+        if row["item_type"] == "folder":
             raise HTTPException(status_code=404, detail="File tidak ditemukan.")
-        disk_path = resolve_safe_path(cfg.storage_root, row["rel_path"])
+        try:
+            disk_path = resolve_safe_path(cfg.storage_root, row["rel_path"])
+        except StorageSecurityError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         if not disk_path.is_file():
             raise HTTPException(status_code=404, detail="File fisik tidak ditemukan di vault.")
-        headers = {}
-        if download:
-            headers["Content-Disposition"] = f'attachment; filename="{row["name"]}"'
-        return FileResponse(path=disk_path, media_type=row["mime_type"], headers=headers)
+
+        safe_disp_name = sanitize_filename(row["name"]).replace('"', "")
+        inline_allowed = (not download) and is_inline_preview_safe(row["mime_type"])
+        disposition = f'inline; filename="{safe_disp_name}"' if inline_allowed else f'attachment; filename="{safe_disp_name}"'
+        return FileResponse(
+            path=disk_path,
+            media_type=row["mime_type"] if inline_allowed else "application/octet-stream",
+            headers={
+                "Content-Disposition": disposition,
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @app.patch("/api/drive/items/{item_id}")
     def rename_item(
@@ -691,8 +990,7 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (item_id,)).fetchone()
-            if not row:
-                raise HTTPException(status_code=404, detail="Item tidak ditemukan.")
+            _assert_item_access(row, user, write=True)
             old_rel = row["rel_path"]
             parent_rel = "/".join(old_rel.split("/")[:-1])
             new_rel = f"{parent_rel}/{safe_name}" if parent_rel else safe_name
@@ -701,8 +999,8 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             if old_path.exists() and old_path != new_path:
                 move_file_safely(old_path, new_path)
             conn.execute(
-                "UPDATE drive_items SET name = ?, rel_path = ?, updated_at = ? WHERE item_id = ?",
-                (safe_name, new_rel, utc_now_iso(), item_id),
+                "UPDATE drive_items SET name = ?, rel_path = ?, orig_rel_path = ?, updated_at = ? WHERE item_id = ?",
+                (safe_name, new_rel, new_rel, utc_now_iso(), item_id),
             )
             updated = dict(conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (item_id,)).fetchone())
         return {"item": updated}
@@ -713,13 +1011,24 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         user: dict[str, Any] = Depends(require_editor_or_owner),
     ) -> dict[str, Any]:
         now = utc_now_iso()
+        uname = sanitize_filename(user["username"])
+        ensure_vault_layout(cfg.storage_root, usernames=[uname])
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (item_id,)).fetchone()
-            if not row:
-                raise HTTPException(status_code=404, detail="Item tidak ditemukan.")
+            _assert_item_access(row, user, write=True)
+            old_rel = row["rel_path"]
+            trash_rel = f".trash/{uname}/{item_id}_{sanitize_filename(row['name'])}"
+            old_path = resolve_safe_path(cfg.storage_root, old_rel)
+            trash_path = resolve_safe_path(cfg.storage_root, trash_rel)
+            if old_path.exists() and old_path != trash_path:
+                move_file_safely(old_path, trash_path)
             conn.execute(
-                "UPDATE drive_items SET is_trashed = 1, trashed_at = ?, updated_at = ? WHERE item_id = ?",
-                (now, now, item_id),
+                """
+                UPDATE drive_items
+                   SET is_trashed = 1, trashed_at = ?, orig_rel_path = ?, rel_path = ?, updated_at = ?
+                 WHERE item_id = ?
+                """,
+                (now, row["orig_rel_path"] or old_rel, trash_rel, now, item_id),
             )
             updated = dict(conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (item_id,)).fetchone())
         return {"item": updated}
@@ -732,11 +1041,21 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         now = utc_now_iso()
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (item_id,)).fetchone()
-            if not row:
-                raise HTTPException(status_code=404, detail="Item tidak ditemukan.")
+            _assert_item_access(row, user, write=True)
+            restore_rel = row["orig_rel_path"] or f"users/{sanitize_filename(user['username'])}/{sanitize_filename(row['name'])}"
+            if restore_rel.startswith(".trash/"):
+                restore_rel = f"users/{sanitize_filename(user['username'])}/{sanitize_filename(row['name'])}"
+            cur_path = resolve_safe_path(cfg.storage_root, row["rel_path"])
+            dst_path = resolve_safe_path(cfg.storage_root, restore_rel)
+            if cur_path.exists() and cur_path != dst_path:
+                move_file_safely(cur_path, dst_path)
             conn.execute(
-                "UPDATE drive_items SET is_trashed = 0, trashed_at = NULL, updated_at = ? WHERE item_id = ?",
-                (now, item_id),
+                """
+                UPDATE drive_items
+                   SET is_trashed = 0, trashed_at = NULL, rel_path = ?, updated_at = ?
+                 WHERE item_id = ?
+                """,
+                (restore_rel, now, item_id),
             )
             updated = dict(conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (item_id,)).fetchone())
         return {"item": updated}
@@ -748,8 +1067,7 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM drive_items WHERE item_id = ?", (item_id,)).fetchone()
-            if not row:
-                raise HTTPException(status_code=404, detail="Item tidak ditemukan.")
+            _assert_item_access(row, user, write=True)
             disk_path = resolve_safe_path(cfg.storage_root, row["rel_path"])
             if disk_path.is_file():
                 disk_path.unlink(missing_ok=True)
@@ -805,7 +1123,7 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         return get_folder_permissions(folder_id, user)
 
     # ------------------------------------------------------------------
-    # Multi-Node Vault Sync & Backup Rules
+    # Multi-Node Vault Sync, Offline Catalog & Backup Rules
     # ------------------------------------------------------------------
     @app.get("/api/drive/nodes")
     def list_nodes(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
@@ -826,7 +1144,7 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             else ("Primary Hub" if body.storage_tier == "primary_hot" else "Cold Storage")
         )
         platform_label = {
-            "linux": "Debian 12 Linux \u00b7 Vault Node :8484",
+            "linux": "Debian 12 \u00b7 Vault Node :8484",
             "windows": "Windows 11 / Server \u00b7 Vault Node :8484",
             "android": "Android \u00b7 .apk v2.4",
         }[body.os_type]
@@ -903,6 +1221,59 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
             )
         return {"ok": True, "node_id": body.node_id, "status": body.status}
 
+    @app.post("/api/drive/nodes/{node_id}/catalog")
+    def sync_offline_node_catalog(
+        node_id: str,
+        body: NodeCatalogSyncRequest,
+        user: dict[str, Any] = Depends(require_editor_or_owner),
+    ) -> dict[str, Any]:
+        now = utc_now_iso()
+        with db.connect() as conn:
+            node = conn.execute("SELECT * FROM storage_nodes WHERE node_id = ?", (node_id,)).fetchone()
+            if not node:
+                raise HTTPException(status_code=404, detail="Node vault tidak ditemukan.")
+            synced = 0
+            for entry in body.entries:
+                clean_parts = sanitize_relative_subpath(entry.rel_path)
+                rel_path = f".cold-nodes/{node_id}/{'/'.join(clean_parts)}"
+                existing = conn.execute(
+                    "SELECT item_id FROM drive_items WHERE node_id = ? AND rel_path = ?",
+                    (node_id, rel_path),
+                ).fetchone()
+                if existing:
+                    conn.execute(
+                        "UPDATE drive_items SET size_bytes = ?, sha256 = ?, updated_at = ? WHERE item_id = ?",
+                        (entry.size_bytes, entry.sha256, now, existing["item_id"]),
+                    )
+                else:
+                    iid = f"cat-{secrets.token_hex(6)}"
+                    conn.execute(
+                        """
+                        INSERT INTO drive_items (
+                            item_id, parent_id, name, item_type, mime_type, rel_path, orig_rel_path,
+                            size_bytes, sha256, owner_user_id, owner_name, node_id,
+                            is_shared, is_starred, is_trashed, album_name, media_badge, created_at, updated_at
+                        ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, '', 'SYNC', ?, ?)
+                        """,
+                        (
+                            iid,
+                            sanitize_filename(entry.name),
+                            entry.item_type,
+                            entry.mime_type,
+                            rel_path,
+                            rel_path,
+                            entry.size_bytes,
+                            entry.sha256,
+                            user["user_id"],
+                            user["display_name"],
+                            node_id,
+                            now,
+                            now,
+                        ),
+                    )
+                synced += 1
+        return {"ok": True, "node_id": node_id, "synced_entries": synced}
+
     @app.post("/api/drive/nodes/pairing-code")
     def generate_node_pairing_code(
         body: PairingCodeRequest,
@@ -941,8 +1312,38 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
         return {"rule": updated}
 
     # ------------------------------------------------------------------
-    # Cross-Node Cold Storage Migration
+    # Bidirectional All-or-Nothing Cross-Node Cold Storage Migration
     # ------------------------------------------------------------------
+    def _expand_migration_items(conn: Any, seed_rows: list[Any]) -> list[Any]:
+        seen: set[str] = set()
+        result: list[Any] = []
+        queue = list(seed_rows)
+        while queue:
+            cur = queue.pop(0)
+            iid = str(cur["item_id"])
+            if iid in seen:
+                continue
+            seen.add(iid)
+            result.append(cur)
+            if cur["item_type"] == "folder":
+                children = conn.execute(
+                    "SELECT * FROM drive_items WHERE parent_id = ? AND is_trashed = 0",
+                    (iid,),
+                ).fetchall()
+                queue.extend(children)
+        return result
+
+    def _compute_target_rel_path(old_rel: str, target_node_id: str) -> str:
+        clean_old = old_rel
+        prefix = ".cold-nodes/"
+        if clean_old.startswith(prefix):
+            rest = clean_old[len(prefix) :]
+            if "/" in rest:
+                clean_old = rest.split("/", 1)[1]
+        if target_node_id == cfg.hub_device_id:
+            return clean_old
+        return f".cold-nodes/{target_node_id}/{clean_old}"
+
     @app.post("/api/drive/migrations")
     def start_migration(
         body: CreateMigrationRequest,
@@ -962,46 +1363,75 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
                     detail="HP Android (.apk) hanyalah Family Client dan TIDAK dapat dipilih sebagai target migrasi penyimpanan.",
                 )
 
-            item_rows = []
+            seed_rows = []
             if body.item_ids:
                 placeholders = ",".join("?" for _ in body.item_ids)
-                item_rows = conn.execute(
+                seed_rows = conn.execute(
                     f"SELECT * FROM drive_items WHERE item_id IN ({placeholders}) AND is_trashed = 0",
                     body.item_ids,
                 ).fetchall()
             elif body.paths:
                 placeholders = ",".join("?" for _ in body.paths)
-                item_rows = conn.execute(
+                seed_rows = conn.execute(
                     f"SELECT * FROM drive_items WHERE rel_path IN ({placeholders}) AND is_trashed = 0",
                     body.paths,
                 ).fetchall()
 
-            if not item_rows:
-                raise HTTPException(status_code=400, detail="Pilih minimal satu file atau folder untuk dimigrasi.")
+            for sr in seed_rows:
+                _assert_item_access(sr, user, write=True)
+
+            item_rows = _expand_migration_items(conn, seed_rows)
+            file_rows = [r for r in item_rows if r["item_type"] != "folder"]
+            if not file_rows:
+                raise HTTPException(status_code=400, detail="Pilih minimal satu file atau folder berisi file untuk dimigrasi.")
 
             mig_id = f"mig-{secrets.token_hex(6)}"
             now = utc_now_iso()
-            total_bytes = sum(int(r["size_bytes"]) for r in item_rows)
-            transferred = 0
-            completed = 0
+            total_bytes = sum(int(r["size_bytes"]) for r in file_rows)
+            staged_transfers: list[tuple[Any, Path, Path, str]] = []
 
-            # Perform atomic .agpart staged transfer + SHA-256 verification into cold-node mirror directory
-            for r in item_rows:
-                if r["item_type"] != "folder":
+            # Phase 1: Stage & verifikasi 100% file (sha256 + size_bytes) sebelum menyentuh sumber
+            try:
+                for r in file_rows:
                     src_disk = resolve_safe_path(cfg.storage_root, r["rel_path"])
-                    mirror_rel = f".cold-nodes/{body.target_node_id}/{r['rel_path']}"
-                    dst_disk = resolve_safe_path(cfg.storage_root, mirror_rel)
-                    if src_disk.is_file():
-                        sz, _digest = copy_with_agpart_verified(
-                            src_disk, dst_disk, expected_sha256=r["sha256"] if body.verify_sha256 else ""
+                    dst_rel = _compute_target_rel_path(r["rel_path"], body.target_node_id)
+                    dst_disk = resolve_safe_path(cfg.storage_root, dst_rel)
+                    if not src_disk.is_file():
+                        raise IntegrityMismatchError(f"File sumber '{r['name']}' tidak ditemukan di disk.")
+                    sz, digest = copy_with_agpart_verified(
+                        src_disk,
+                        dst_disk,
+                        expected_sha256=r["sha256"] if body.verify_sha256 else "",
+                    )
+                    if body.verify_sha256 and sz != int(r["size_bytes"]):
+                        dst_disk.unlink(missing_ok=True)
+                        raise IntegrityMismatchError(
+                            f"Ukuran file '{r['name']}' tidak cocok setelah transfer ({sz} != {r['size_bytes']})."
                         )
-                        transferred += sz
-                        if body.mode == "move" or body.delete_source_after_verify:
-                            conn.execute(
-                                "UPDATE drive_items SET node_id = ?, updated_at = ? WHERE item_id = ?",
-                                (body.target_node_id, now, r["item_id"]),
-                            )
-                completed += 1
+                    if body.verify_sha256 and digest.lower() != str(r["sha256"]).lower():
+                        dst_disk.unlink(missing_ok=True)
+                        raise IntegrityMismatchError(
+                            f"Checksum SHA-256 '{r['name']}' tidak cocok setelah transfer."
+                        )
+                    staged_transfers.append((r, src_disk, dst_disk, dst_rel))
+            except (IntegrityMismatchError, StorageSecurityError) as exc:
+                for _r, _src_d, dst_d, _dst_rel in staged_transfers:
+                    dst_d.unlink(missing_ok=True)
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Verifikasi integritas gagal (sumber tetap aman, tidak dihapus): {exc}",
+                ) from exc
+
+            # Phase 2: Semua file 100% terverifikasi; hapus sumber hanya jika mode == 'move'
+            transferred = sum(int(r["size_bytes"]) for r, _s, _d, _dr in staged_transfers)
+            if body.mode == "move" or body.delete_source_after_verify:
+                for r, src_d, dst_d, dst_rel in staged_transfers:
+                    if src_d != dst_d:
+                        src_d.unlink(missing_ok=True)
+                    conn.execute(
+                        "UPDATE drive_items SET node_id = ?, rel_path = ?, orig_rel_path = ?, updated_at = ? WHERE item_id = ?",
+                        (body.target_node_id, dst_rel, dst_rel, now, r["item_id"]),
+                    )
 
             conn.execute(
                 """
@@ -1017,13 +1447,13 @@ def create_app(settings: DriveSettings | None = None) -> FastAPI:
                     body.source_node_id,
                     body.target_node_id,
                     body.mode,
-                    len(item_rows),
-                    completed,
+                    len(file_rows),
+                    len(file_rows),
                     total_bytes,
                     transferred,
                     int(body.verify_sha256),
                     int(body.delete_source_after_verify or body.mode == "move"),
-                    json.dumps([r["item_id"] for r in item_rows]),
+                    json.dumps([r["item_id"] for r in file_rows]),
                     now,
                     now,
                     now,

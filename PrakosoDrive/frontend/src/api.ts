@@ -113,6 +113,7 @@ export const driveApi = {
     itemType?: string;
     search?: string;
     sortBy?: string;
+    nodeId?: string | null;
   }): Promise<{ items: DriveItem[]; breadcrumbs: BreadcrumbItem[] }> {
     const q = new URLSearchParams();
     q.set('tab', params.tab);
@@ -120,6 +121,7 @@ export const driveApi = {
     if (params.itemType && params.itemType !== 'all') q.set('item_type', params.itemType);
     if (params.search) q.set('search', params.search);
     if (params.sortBy) q.set('sort_by', params.sortBy);
+    if (params.nodeId) q.set('node_id', params.nodeId);
     return request(`/api/drive/items?${q.toString()}`);
   },
 
@@ -140,15 +142,17 @@ export const driveApi = {
     file: File,
     opts: {
       parentId?: string | null;
+      relativePath?: string;
       targetNodeId: string;
       expectedSha256?: string;
       isShared?: boolean;
       onProgress?: (percent: number, speedMbps: number) => void;
     },
-  ): Promise<{ item: DriveItem; sha256: string; verified: boolean }> {
+  ): Promise<{ item: DriveItem; sha256: string; size_bytes: number; verified: boolean }> {
     return new Promise((resolve, reject) => {
       const form = new FormData();
       form.append('file', file, file.name);
+      if (opts.relativePath) form.append('relative_path', opts.relativePath);
       if (opts.parentId) form.append('parent_id', opts.parentId);
       form.append('target_node_id', opts.targetNodeId);
       if (opts.expectedSha256) form.append('expected_sha256', opts.expectedSha256);
@@ -189,6 +193,22 @@ export const driveApi = {
 
       xhr.onerror = () => reject(new Error('Koneksi upload ke PrakosoDrive terputus.'));
       xhr.send(form);
+    });
+  },
+
+  async verifyUploadManifest(payload: {
+    parent_id?: string | null;
+    is_shared?: boolean;
+    entries: Array<{ relative_path: string; sha256: string; size_bytes: number }>;
+  }): Promise<{
+    all_verified: boolean;
+    total_entries: number;
+    verified_count: number;
+    safe_to_delete_local_source: boolean;
+  }> {
+    return request('/api/drive/uploads/verify-manifest', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   },
 
