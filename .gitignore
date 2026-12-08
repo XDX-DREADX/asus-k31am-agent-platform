@@ -103,6 +103,20 @@ PrakosoDrive/releases/
 *.agpart
 !PrakosoDrive/design/stitch/
 !PrakosoDrive/design/stitch/.gitkeep
+PrakosoDrive/design/stitch/**/screen.png
+!PrakosoDrive/design/stitch/**/prakosodrive_logo/screen.png
+PrakosoDrive/design/stitch/**/k31_homedrive*/
+PrakosoDrive/design/stitch/**/*_function_explorer_2/
+PrakosoDrive/design/stitch/**/*_mobile_explorer_2/
+PrakosoDrive/design/stitch/**/*_mobile_explorer_3/
+PrakosoDrive/design/stitch/**/*_mobile_explorer_dark_mode_2/
+PrakosoDrive/design/stitch/**/*_foto_pdf_1/
+PrakosoDrive/design/stitch/**/*_foto_pdf_2/
+PrakosoDrive/design/stitch/**/*_login_file_preview_dark_mode_1/
+PrakosoDrive/design/stitch/**/login_file_preview_migrate_modal_prakosodrive/
+PrakosoDrive/design/stitch/**/storage_nodes_management_prakosodrive/
+PrakosoDrive/design/stitch/**/prakosodrive_mobile_shared_family_dark_mode/
+PrakosoDrive/design/stitch/**/prakosodrive_mobile_view/
 
 # Pastikan penanda struktur folder tetap terlacak
 !.gitkeep

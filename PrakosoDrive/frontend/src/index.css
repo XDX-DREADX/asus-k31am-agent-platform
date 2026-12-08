@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    display: inline-block;
+    line-height: 1;
+    vertical-align: middle;
+    user-select: none;
+  }
+  .icon-filled {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+}
+
+.glass-backdrop {
+  background-image:
+    radial-gradient(at 10% 15%, rgba(37, 99, 235, 0.14) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(56, 189, 248, 0.16) 0px, transparent 44%),
+    radial-gradient(at 75% 85%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+    linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 50%, #F0F9FF 100%);
+}
+
+.dark .glass-backdrop {
+  background-image:
+    radial-gradient(at 12% 18%, rgba(59, 130, 246, 0.18) 0px, transparent 46%),
+    radial-gradient(at 85% 15%, rgba(14, 165, 233, 0.12) 0px, transparent 42%),
+    radial-gradient(at 72% 88%, rgba(37, 99, 235, 0.14) 0px, transparent 52%),
+    linear-gradient(135deg, #090D16 0%, #0F172A 52%, #111827 100%);
+}
+
+.glass-panel {
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
+}
+
+.dark .glass-panel {
+  background-color: rgba(22, 26, 34, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+}
+
+.glass-elevated {
+  background-color: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+}
+
+.dark .glass-elevated {
+  background-color: rgba(22, 26, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

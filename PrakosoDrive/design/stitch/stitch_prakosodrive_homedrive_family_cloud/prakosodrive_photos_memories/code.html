@@ -1,0 +1,365 @@
+<!-- PrakosoDrive — Photos & Memories -->
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PrakosoDrive — Photos &amp; Memories</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'type-folder': '#2563EB',
+        'type-photo': '#EC4899',
+        'type-video': '#8B5CF6',
+        'type-pdf': '#EF4444',
+        'type-doc': '#0284C7',
+        'type-archive': '#F59E0B',
+        'type-audio': '#10B981',
+        'type-binary': '#64748B',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBE1FF',
+        'light-on-primary-container': '#002A78',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EEF2FF',
+        'light-on-secondary-container': '#1E293B',
+        'light-success': '#117A38',
+        'light-warning': '#AE5F05',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-low': '#EEF2FF',
+        'light-surface-container': '#F0F9FF',
+        'light-surface-container-high': '#E2E8F0',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'dark-primary': '#3B82F6',
+        'dark-on-primary': '#090D16',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#EFF6FF',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-success': '#22C55E',
+        'dark-warning': '#F59E0B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#090D16',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#090D16',
+        'dark-surface-container-low': '#0F172A',
+        'dark-surface-container': '#111827',
+        'dark-surface-container-high': '#1E293B',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#6B7B91',
+        'dark-outline-variant': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'sidebar-width': '260px',
+      },
+      fontFamily: {
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .glass-backdrop {
+      background-image:
+        radial-gradient(at 10% 15%, rgba(37, 99, 235, 0.14) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(56, 189, 248, 0.16) 0px, transparent 44%),
+        radial-gradient(at 75% 85%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+        linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 50%, #F0F9FF 100%);
+    }
+    .dark .glass-backdrop {
+      background-image:
+        radial-gradient(at 12% 18%, rgba(59, 130, 246, 0.18) 0px, transparent 46%),
+        radial-gradient(at 85% 15%, rgba(14, 165, 233, 0.12) 0px, transparent 42%),
+        radial-gradient(at 72% 88%, rgba(37, 99, 235, 0.14) 0px, transparent 52%),
+        linear-gradient(135deg, #090D16 0%, #0F172A 52%, #111827 100%);
+    }
+    .glass-panel {
+      background-color: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
+    }
+    .dark .glass-panel {
+      background-color: rgba(22, 26, 34, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+    }
+  </style>
+</head>
+<body class="font-body text-light-on-surface dark:text-dark-on-surface antialiased">
+  <div class="glass-backdrop min-h-[1024px] flex flex-col lg:flex-row gap-gutter-md p-gutter-md relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Frosted-Glass Sidebar -->
+    <aside class="glass-panel backdrop-blur-xl rounded-lg w-full lg:w-sidebar-width shrink-0 p-gutter-md flex flex-col justify-between gap-gutter-lg relative z-30">
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">cloud_done</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface leading-tight" data-design-text-token="headline-sm">PrakosoDrive</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">Home Hub · v2.4</span>
+            </div>
+          </div>
+        </div>
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md hover:opacity-95 transition-all duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">New / Upload</span>
+        </button>
+        <nav aria-label="Primary Drive Navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../prakoso-drive-home/PrakosoDrive.html" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-background/60 dark:hover:bg-dark-surface-container-high/50 font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">hard_drive</span>
+            <span>My Drive</span>
+          </a>
+          <a href="../shared-family/SharedFamily.html" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-background/60 dark:hover:bg-dark-surface-container-high/50 font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span>Shared Family</span>
+          </a>
+          <a href="#photos-videos" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md bg-light-primary-container/75 dark:bg-dark-primary-container/45 text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg" data-design-text-token="label-lg">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">photo_library</span>
+            <span>Photos &amp; Videos</span>
+          </a>
+          <a href="#recent" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-background/60 dark:hover:bg-dark-surface-container-high/50 font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+            <span>Recent</span>
+          </a>
+          <a href="#trash" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-background/60 dark:hover:bg-dark-surface-container-high/50 font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+            <span>Trash</span>
+          </a>
+        </nav>
+      </div>
+      <section aria-label="Storage Nodes" class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/50 dark:border-dark-outline-variant/40">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <h2 class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase" data-design-text-token="label-sm">Storage Nodes</h2>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2 Devices</span>
+        </div>
+        <div class="p-gutter-sm rounded-md bg-light-background/55 dark:bg-dark-surface-container-high/45 border border-light-outline-variant/50 dark:border-dark-outline-variant/40 flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-xs min-w-0">
+              <span class="w-2 h-2 rounded-full bg-light-success dark:bg-dark-success shrink-0" aria-hidden="true"></span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">ASUS K31AM-J</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-sm bg-light-primary-container/70 dark:bg-dark-primary-container/50 text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">Primary</span>
+          </div>
+          <div class="flex items-center justify-between text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="font-body text-body-sm text-light-success dark:text-dark-success" data-design-text-token="body-sm">Online</span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">42/150 GB</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-primary dark:bg-dark-primary" style="width: 28%;"></div>
+          </div>
+        </div>
+        <div class="p-gutter-sm rounded-md bg-light-background/45 dark:bg-dark-surface-container-high/35 border border-light-outline-variant/50 dark:border-dark-outline-variant/40 flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-xs min-w-0">
+              <span class="w-2 h-2 rounded-full bg-light-outline dark:bg-dark-outline shrink-0" aria-hidden="true"></span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Laptop-i5</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-sm bg-light-surface-container-high/80 dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm shrink-0" data-design-text-token="label-sm">Cold Storage</span>
+          </div>
+          <div class="flex items-center justify-between text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Offline</span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">180/500 GB</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-outline dark:bg-dark-outline" style="width: 36%;"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+    <!-- Right Column -->
+    <div class="flex-1 min-w-0 flex flex-col gap-gutter-md">
+      <!-- Top Glass Header -->
+      <header class="glass-panel backdrop-blur-xl rounded-lg px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md relative z-20">
+        <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="flex-1 min-w-[260px] max-w-2xl flex items-center h-11 px-gutter-md rounded-full bg-light-background/70 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-outline-variant/50">
+          <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant mr-gutter-sm" aria-hidden="true">search</span>
+          <input type="search" aria-label="Search any file or folder across devices" placeholder="Search any file or folder across devices..." class="w-full bg-transparent border-none focus:ring-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant p-0">
+        </form>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex items-center p-0.5 rounded-full bg-light-background/60 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/60 dark:border-dark-outline-variant/50" role="group" aria-label="View mode">
+            <button type="button" aria-pressed="true" aria-label="Grid view" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            </button>
+            <button type="button" aria-pressed="false" aria-label="List view" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_list</span>
+            </button>
+          </div>
+          <div class="flex items-center p-0.5 rounded-full bg-light-background/60 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/60 dark:border-dark-outline-variant/50" role="group" aria-label="Theme switcher">
+            <button type="button" data-theme-mode="auto" aria-pressed="false" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Auto</span></button>
+            <button type="button" data-theme-mode="light" aria-pressed="true" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"><span data-design-text-token="label-sm">Light</span></button>
+            <button type="button" data-theme-mode="dark" aria-pressed="false" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Dark</span></button>
+          </div>
+          <button type="button" class="flex items-center gap-gutter-sm pl-1 pr-2.5 py-1 rounded-full bg-light-background/70 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/60 dark:border-dark-outline-variant/50">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQjaOlHtc_8PhDf8YauxvpMiZSdX31teRJ7soHhm_N96rpN4R0LeyogaY2VLs7rNnxoK3QFx_1sfRHYT5kpcRJIwnA3SMx2H9ppPwk7ioEFOBI9hvnpswSFf4AF8-imJTndy0CuaQp-OyRhobwo2IVDjkWYZOc-Jm0rREiUu-per-TOcS9Ccb-bL-o0J5oUCfricRhgYK-L_mY529c640Ocfym0L_JgPL4BSl-IFNFKQz_tew" alt="Budi Prakoso" class="w-7 h-7 rounded-full object-cover">
+            <span class="hidden sm:inline font-label text-label-md" data-design-text-token="label-md">Budi</span>
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+      <!-- Main Content Area: Immersive Photos & Memories Gallery -->
+      <main class="glass-panel backdrop-blur-xl rounded-lg p-gutter-lg flex-1 flex flex-col gap-gutter-lg relative z-10">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <a href="../prakoso-drive-home/PrakosoDrive.html" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline" data-design-text-token="label-md">PrakosoDrive</a>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Photos &amp; Memories</span>
+            </nav>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Family Photos &amp; Memories</h1>
+          </div>
+          <div class="flex items-center flex-wrap gap-gutter-xs" role="tablist" aria-label="Memory albums">
+            <button type="button" aria-selected="true" class="px-3 py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"><span data-design-text-token="label-md">All Memories</span></button>
+            <button type="button" aria-selected="false" class="px-3 py-1.5 rounded-full bg-light-background/60 dark:bg-dark-surface-container-high/50 border border-light-outline-variant/60 dark:border-dark-outline-variant/50 text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Bali 2026</span></button>
+            <button type="button" aria-selected="false" class="px-3 py-1.5 rounded-full bg-light-background/60 dark:bg-dark-surface-container-high/50 border border-light-outline-variant/60 dark:border-dark-outline-variant/50 text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Yogyakarta</span></button>
+            <button type="button" aria-selected="false" class="px-3 py-1.5 rounded-full bg-light-background/60 dark:bg-dark-surface-container-high/50 border border-light-outline-variant/60 dark:border-dark-outline-variant/50 text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Family Dinners</span></button>
+          </div>
+        </div>
+        <!-- Featured Memory Hero Card -->
+        <section aria-label="Featured Memory" class="relative rounded-lg overflow-hidden h-56 shadow-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBNPEv_AD2hklWSbMeiMpls468KMjUGspDmwq-IDofA3mc-1lfnxdxuaF9Mm8yHlGlI5V-WCKl0DzYOw-1tWPKK0Ju5DFuNKp6-BH_7NLSubaXgQ_tNEXiXLv2ylpFgS3kVWg5wCMTIdWEbIJHBpDAhKROEqxMDmd4rRPNMV8hzaL3rL7vb9B50qmIfnkcMMwpmXWV46PxxjiakBN6sundDGt8UjsMDCBvRrwjqGE8DQyjEYEXPZkdFMw" alt="Sunrise over Borobudur temple" class="w-full h-full object-cover">
+          <div class="absolute inset-0 bg-gradient-to-t from-dark-surface/85 via-dark-surface/35 to-transparent"></div>
+          <div class="absolute bottom-0 left-0 right-0 p-gutter-lg flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-mono text-mono-sm text-dark-on-primary-container uppercase" data-design-text-token="mono-sm">Featured Memory · Yogyakarta</span>
+              <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Sunrise at Borobudur</h2>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">24 Photos &amp; 3 4K Videos · Backed up on ASUS K31AM-J &amp; Laptop-i5</p>
+            </div>
+            <a href="../file-preview-migration/FilePreviewMigration.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-full bg-light-background/90 text-light-on-surface font-label text-label-md hover:bg-light-background transition-colors shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-md">Open Slideshow</span>
+            </a>
+          </div>
+        </section>
+        <!-- Timeline Media Grid: December 2026 -->
+        <section aria-label="December 2026 Photos" class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">December 2026 · Liburan_Bali</h2>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 Items · 142.8 MB</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+            <a href="../file-preview-migration/FilePreviewMigration.html" class="glass-panel rounded-md overflow-hidden flex flex-col justify-between h-full hover:opacity-95 transition-opacity">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB_kZOVKtP0nqVbEgnvwv0UcgeDFLFTW2qXz6hu9bkrSL8VrQoVnzwXiSv06sBxJZuDIJs4tglQ1FSXX7w6Z224-bgu8UOw-xRJ-RAD7Lga-LCmPacE7mWTBMOHBrwMvCtw7H8A_AqJbqQM05xb3WmrouvAoE5bxhb-062P71wiXkBvzrTakrSjloHhC3EYbS_pKQamGAB7uYOtgtavX0EFiiUWHZEbio0m0iIUfXghvMWlz3HGsVWSGdM" alt="Bali beach" class="w-full h-40 object-cover">
+              <div class="p-gutter-sm flex items-center justify-between gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">Pantai_Kuta.jpg</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="mono-sm">RAW</span>
+              </div>
+            </a>
+            <a href="../file-preview-migration/FilePreviewMigration.html" class="glass-panel rounded-md overflow-hidden flex flex-col justify-between h-full relative hover:opacity-95 transition-opacity">
+              <div class="relative">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAxL0AvYsbnIQJVVF16tJcAA8wICHb0EYJ93C0qmAONvcJ_xFgw4Vwl46jfY1PYeefjzxYJJfV4R8mRzIxzBDM97BmO6Gs5Fsi9bNC-vdbcM_OLe7glw5JrUb5y7M1YomF6SxGe2awQTWEiulP-LY_kCXHIN0Xy-ssEk3At0rdJURrSQ3kwPWpvWMzZ_Xql-3tRp5n2Ok_4ud0uRXFCS8wig5Oh_rEmz5QjlJa4My6zAWYcdvnRVzsV85zt" alt="Uluwatu sunset video" class="w-full h-40 object-cover">
+                <span class="material-symbols-outlined text-[30px] text-light-on-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-dark-surface/65 rounded-full p-1" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+              </div>
+              <div class="p-gutter-sm flex items-center justify-between gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">Uluwatu_Sunset.mp4</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="mono-sm">4K</span>
+              </div>
+            </a>
+            <a href="../file-preview-migration/FilePreviewMigration.html" class="glass-panel rounded-md overflow-hidden flex flex-col justify-between h-full hover:opacity-95 transition-opacity">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhxkvFT-HmBwt3SnaWzWq94-xfv6x41a9cJTNjAh-S069oCCRVs5QiYiEFrElsNpi6dFNd2prP-ummxuDYqsHmALoa-YrDKP7Jrsr5lCtIINxMerHadZqSzyj7KAzHbRQYr_LMzco6jGKVvP46BkuDhOC8XX3rkAQCeGimT0pdjG8V6m0A6aikR4XyHPbak-4bBuyByiRrGVnN72jjprmLu2ci7odpmgx-XewwTdGncFOWKynxMu04oPHQzDM" alt="Family dinner" class="w-full h-40 object-cover">
+              <div class="p-gutter-sm flex items-center justify-between gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">Makan_Malam.png</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="mono-sm">HDR</span>
+              </div>
+            </a>
+            <a href="../file-preview-migration/FilePreviewMigration.html" class="glass-panel rounded-md overflow-hidden flex flex-col justify-between h-full hover:opacity-95 transition-opacity">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBNPEv_AD2hklWSbMeiMpls468KMjUGspDmwq-IDofA3mc-1lfnxdxuaF9Mm8yHlGlI5V-WCKl0DzYOw-1tWPKK0Ju5DFuNKp6-BH_7NLSubaXgQ_tNEXiXLv2ylpFgS3kVWg5wCMTIdWEbIJHBpDAhKROEqxMDmd4rRPNMV8hzaL3rL7vb9B50qmIfnkcMMwpmXWV46PxxjiakBN6sundDGt8UjsMDCBvRrwjqGE8DQyjEYEXPZkdFMw" alt="Borobudur sunrise" class="w-full h-40 object-cover">
+              <div class="p-gutter-sm flex items-center justify-between gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">Borobudur_Dawn.jpg</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="mono-sm">12 MP</span>
+              </div>
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtns = document.querySelectorAll('.theme-btn');
+      function applyTheme(mode) {
+        let isDark = mode === 'dark' || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.toggle('dark', isDark);
+        themeBtns.forEach((btn) => {
+          const active = btn.dataset.themeMode === mode;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.className = active
+            ? 'theme-btn px-2.5 py-1 rounded-full font-label text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change'
+            : 'theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change';
+        });
+        try { localStorage.setItem('prakoso-theme', mode); } catch (e) {}
+      }
+      let savedTheme = 'light';
+      try { savedTheme = localStorage.getItem('prakoso-theme') || 'light'; } catch (e) {}
+      applyTheme(savedTheme);
+      themeBtns.forEach((btn) => btn.addEventListener('click', () => applyTheme(btn.dataset.themeMode)));
+    })();
+  </script>
+</body></html>

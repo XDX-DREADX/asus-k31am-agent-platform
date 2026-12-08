@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head></head><body class="bg-background text-on-background dark:bg-inverse-surface dark:text-inverse-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed transition-colors duration-200"><svg aria-hidden="true" class="inline-defs-container" style="position:absolute;width:0;height:0;overflow:hidden"></svg>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>PrakosoDrive - Interactive Mobile Function Explorer</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#e5eeff",
+            "on-primary-fixed": "#00174b",
+            "inverse-on-surface": "#eaf1ff",
+            "on-secondary-fixed": "#002113",
+            "on-primary-fixed-variant": "#003ea8",
+            "surface-container-low": "#eff4ff",
+            "tertiary": "#632ecd",
+            "surface-tint": "#0053db",
+            "secondary-fixed": "#6ffbbe",
+            "surface": "#f8f9ff",
+            "on-tertiary": "#ffffff",
+            "background": "#f8f9ff",
+            "surface-variant": "#d3e4fe",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#7d4ce7",
+            "surface-dim": "#cbdbf5",
+            "surface-bright": "#f8f9ff",
+            "on-background": "#0b1c30",
+            "secondary-fixed-dim": "#4edea3",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-fixed-variant": "#005236",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "inverse-surface": "#213145",
+            "surface-container-high": "#dce9ff",
+            "error": "#ba1a1a",
+            "on-surface": "#0b1c30",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-highest": "#d3e4fe",
+            "on-tertiary-container": "#f6edff",
+            "on-primary-container": "#eeefff",
+            "outline-variant": "#c3c6d7",
+            "on-surface-variant": "#434655",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-tertiary-fixed": "#23005c",
+            "outline": "#737686",
+            "primary": "#004ac6",
+            "inverse-primary": "#b4c5ff",
+            "primary-fixed-dim": "#b4c5ff",
+            "on-secondary-container": "#00714d",
+            "secondary-container": "#6cf8bb",
+            "primary-container": "#2563eb",
+            "error-container": "#ffdad6",
+            "secondary": "#006c49",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#dbe1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "title-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<!-- Mobile App Shell -->
+<div class="max-w-md mx-auto min-h-screen flex flex-col relative bg-background dark:bg-inverse-surface shadow-xl isolate"><div aria-hidden="true" class="pointer-events-none inset-0 overflow-hidden text-primary dark:text-inverse-primary fixed w-full h-full select-none z-0 opacity-[0.028] dark:opacity-[0.04]" style="z-index: 0;"><svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><defs><pattern height="240" id="prakoso-doodle-pattern" patterntransform="scale(0.65)" patternunits="userSpaceOnUse" width="240"><g transform="translate(18, 22) rotate(-8)"><path d="M4 14h16a5 5 0 0 0 1-9.9A7 7 0 0 0 7 3a5 5 0 0 0-3 11z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></g><g transform="translate(132, 16) rotate(6)"><path d="M2 4h7l2.5 2.5H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></g><g transform="translate(78, 54) rotate(12)"><path d="M8 0l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L.8 5.3l5-.7z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"></path></g><g transform="translate(188, 68) rotate(-10)"><path d="M0 8l18-7-6 15-3-6-9-2z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></g><g transform="translate(34, 108) rotate(5)"><path d="M5 0v10M0 5h10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"></path></g><g transform="translate(116, 118) rotate(-6)"><path d="M4 14h16a5 5 0 0 0 1-9.9A7 7 0 0 0 7 3a5 5 0 0 0-3 11z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></g><g transform="translate(194, 138) rotate(9)"><path d="M6 0v8M2 4h8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4"></path></g><g transform="translate(24, 168) rotate(-12)"><path d="M0 8l18-7-6 15-3-6-9-2z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></g><g transform="translate(94, 184) rotate(8)"><path d="M2 4h7l2.5 2.5H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></g><g transform="translate(168, 192) rotate(-14)"><path d="M8 0l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L.8 5.3l5-.7z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"></path></g><g transform="translate(148, 86) rotate(15)"><path d="M4 0v6M1 3h6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.3"></path></g></pattern></defs><rect fill="url(#prakoso-doodle-pattern)" height="100%" width="100%"></rect></svg></div>
+<!-- 1. Frosted-Glass Top Bar -->
+<header class="sticky top-0 z-30 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-md border-b border-outline-variant/30 dark:border-outline/30 px-4 py-3 shadow-sm">
+<div class="flex items-center gap-2.5">
+<!-- Brand / Search -->
+<div class="flex-1 relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-on-surface-variant dark:text-surface-variant text-[20px] pointer-events-none">search</span>
+<input class="w-full h-10 pl-10 pr-8 rounded-full bg-surface-container-low/80 dark:bg-on-background/40 text-on-surface dark:text-inverse-on-surface placeholder:text-on-surface-variant dark:placeholder:text-surface-variant/70 font-body-sm text-body-sm border border-outline-variant/50 dark:border-outline/40 focus:outline-none focus:ring-2 focus:ring-primary/40 dark:focus:ring-inverse-primary/40 transition-all" id="searchInput" placeholder="Search files, photos, PDFs..." type="text"/>
+<button class="hidden absolute right-2.5 text-on-surface-variant dark:text-surface-variant hover:text-on-surface p-0.5 rounded-full" id="clearSearchBtn">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- 3-State Theme Toggle (Auto / Light / Dark) -->
+<button aria-label="Toggle Theme (Auto / Light / Dark)" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-low/80 dark:bg-on-background/40 text-on-surface dark:text-inverse-on-surface border border-outline-variant/50 dark:border-outline/40 active:scale-95 transition-all" id="themeToggleBtn" title="Theme: Auto">
+<span class="material-symbols-outlined text-[20px]" id="themeIcon">brightness_auto</span>
+</button>
+<!-- User Avatar ("AK") -->
+<button class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-lg text-label-lg font-semibold shadow-sm active:scale-95 transition-transform" id="avatarBtn" title="Alya K. (Owner)">
+          AK
+        </button>
+</div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 px-4 pt-3 pb-28 space-y-4 overflow-y-auto relative" id="mainScrollArea" style="z-index: 10;">
+<!-- Pull-down / Tap-to-Refresh Indicator -->
+<div class="flex items-center justify-center gap-2 py-1.5 px-3 rounded-full bg-surface-container-low/80 dark:bg-on-background/40 backdrop-blur-md border border-outline-variant/50 dark:border-outline/30 text-on-surface-variant dark:text-surface-variant font-label-sm text-label-sm mx-auto w-fit cursor-pointer active:scale-95 transition-all" id="pullRefreshBar" title="Pull down or tap to refresh">
+<span class="material-symbols-outlined text-[16px] text-primary dark:text-inverse-primary" id="pullRefreshIcon">sync</span>
+<span id="pullRefreshText">Pull or tap to refresh</span>
+</div>
+<!-- 2. Slim Glass Storage Quota Bar -->
+<section class="rounded-xl bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md border border-outline-variant/50 dark:border-outline/30 p-3 shadow-sm">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<img alt="PrakosoDrive Logo" class="w-5 h-5 rounded-md object-cover shadow-xs" src="https://lh3.googleusercontent.com/aida/ALJJyrCepjanlDvb2ZBk8QPhS07tIsu6igYi9lHVw3Rnp4vNtZmFos6XYB-2jZQ25n4WXWEGae0ITjXjbubSq9LN-FtRv_VNxhY_d71omx_76NZspm0Cq_rgWDma_TCnp1a68XFVR9dGW49xnWAI5LxbYUXUpUSX-GB8Go2Aav-S1DcpB4xlDHppD2eEdGH7N3zS9twzMoXyggoyAbDJ3H7niNTPmVENdrpb3uyVKiJwclE"/>
+<span class="font-label-md text-label-md text-on-surface dark:text-inverse-on-surface font-semibold">PrakosoDrive</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">42.5 / 150 GB · SSD Fallback</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container dark:bg-on-background/60 overflow-hidden">
+<div class="h-full rounded-full bg-primary-container dark:bg-inverse-primary transition-all duration-500" style="width: 28.3%;"></div>
+</div>
+</section><section class="rounded-xl bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md border border-outline-variant/50 dark:border-outline/30 p-3 shadow-sm space-y-2" id="storageNodesCard"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-primary dark:text-inverse-primary text-[18px]">dns</span><span class="font-label-md text-label-md text-on-surface dark:text-inverse-on-surface font-semibold">Storage Nodes</span></div><span class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant">2 Devices</span></div><div class="space-y-1.5"><div class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-surface-container-low/80 dark:bg-on-background/40 border border-outline-variant/40 dark:border-outline/30"><div class="flex items-center gap-2 min-w-0"><span class="material-symbols-outlined text-secondary dark:text-secondary-fixed-dim text-[18px]">computer</span><span class="font-label-md text-label-md text-on-surface dark:text-inverse-on-surface truncate">ASUS K31AM-J · Primary</span></div><div class="flex items-center gap-2 shrink-0"><span class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant">107.5 GB free</span><span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container dark:bg-on-secondary-fixed-variant/40 dark:text-secondary-fixed font-label-sm text-label-sm font-semibold">Online</span></div></div><div class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-surface-container-low/80 dark:bg-on-background/40 border border-outline-variant/40 dark:border-outline/30"><div class="flex items-center gap-2 min-w-0"><span class="material-symbols-outlined text-on-surface-variant dark:text-surface-variant text-[18px]">laptop_mac</span><span class="font-label-md text-label-md text-on-surface dark:text-inverse-on-surface truncate">Laptop-i5 · Cold Storage</span></div><div class="flex items-center gap-2 shrink-0"><span class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant">412.0 GB free</span><span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant dark:bg-on-background/60 dark:text-surface-variant font-label-sm text-label-sm font-semibold">Offline</span></div></div></div></section>
+<!-- Compact Upload Progress Banner (Hidden by default, triggered by Upload Sheet) -->
+<section class="hidden rounded-xl bg-primary-fixed/80 dark:bg-on-primary-fixed-variant/40 backdrop-blur-md border border-primary/20 dark:border-inverse-primary/30 p-3 shadow-sm transition-all" id="uploadBanner">
+<div class="flex items-center justify-between gap-2 mb-1.5">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-[20px] animate-pulse">cloud_upload</span>
+<span class="font-label-md text-label-md text-on-primary-fixed dark:text-inverse-on-surface truncate" id="uploadFileName">IMG_4021.mp4 — 68% · 4.2 MB/s</span>
+</div>
+<button class="text-on-surface-variant dark:text-surface-variant hover:text-on-surface p-0.5" id="dismissUploadBtn">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container-lowest/70 dark:bg-on-background/50 overflow-hidden">
+<div class="h-full rounded-full bg-primary dark:bg-inverse-primary transition-all duration-300" id="uploadProgressBar" style="width: 68%;"></div>
+</div>
+</section>
+<!-- Family Members Strip (Visible when "Shared" tab is active) -->
+<section class="hidden space-y-2" id="familyStrip">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface">Family Members</h2>
+<span class="font-label-sm text-label-sm text-primary dark:text-inverse-primary">3 Active</span>
+</div>
+<div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+<!-- Member 1 -->
+<div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md border border-outline-variant/50 dark:border-outline/30 shrink-0 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-md text-label-md font-semibold">AK</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface dark:text-inverse-on-surface">Alya K.</p>
+<p class="font-label-sm text-label-sm text-secondary dark:text-secondary-fixed-dim">Owner</p>
+</div>
+</div>
+<!-- Member 2 -->
+<div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md border border-outline-variant/50 dark:border-outline/30 shrink-0 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-tertiary-container text-on-tertiary flex items-center justify-center font-label-md text-label-md font-semibold">BP</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface dark:text-inverse-on-surface">Budi Prakoso</p>
+<p class="font-label-sm text-label-sm text-primary dark:text-inverse-primary">Editor</p>
+</div>
+</div>
+<!-- Member 3 -->
+<div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md border border-outline-variant/50 dark:border-outline/30 shrink-0 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-label-md text-label-md font-semibold">SP</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface dark:text-inverse-on-surface">Sari Prakoso</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant">Viewer</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Horizontal Filter Pills -->
+<section class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5" id="filterPillsContainer">
+<button class="filter-pill px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-primary-fixed text-on-primary-fixed dark:bg-inverse-primary dark:text-on-primary-fixed transition-all shrink-0" data-filter="all">All Files</button>
+<button class="filter-pill px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md text-on-surface-variant dark:text-surface-variant border border-outline-variant/60 dark:border-outline/40 transition-all shrink-0" data-filter="photo">Photos</button>
+<button class="filter-pill px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md text-on-surface-variant dark:text-surface-variant border border-outline-variant/60 dark:border-outline/40 transition-all shrink-0" data-filter="video">Videos</button>
+<button class="filter-pill px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md text-on-surface-variant dark:text-surface-variant border border-outline-variant/60 dark:border-outline/40 transition-all shrink-0" data-filter="doc">Docs</button>
+</section>
+<!-- Breadcrumb Navigation + Sort + Grid/List View Toggle -->
+<div class="flex items-center justify-between gap-2 relative">
+<nav class="flex items-center gap-1 text-on-surface-variant dark:text-surface-variant font-label-md text-label-md overflow-x-auto no-scrollbar flex-1" id="breadcrumbNav"><button class="hover:text-primary dark:hover:text-inverse-primary shrink-0">My Drive</button><span class="material-symbols-outlined text-[16px] text-outline shrink-0">chevron_right</span><button class="text-on-surface dark:text-inverse-on-surface font-semibold shrink-0">Liburan 2026</button></nav>
+<div class="flex items-center gap-1.5 shrink-0">
+<!-- Sort Button & Dropdown -->
+<div class="relative">
+<button aria-label="Sort files" class="h-8 px-2.5 rounded-lg flex items-center gap-1 bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md text-on-surface-variant dark:text-surface-variant border border-outline-variant/50 dark:border-outline/40 active:scale-95 transition-all font-label-sm text-label-sm" id="sortBtn" title="Sort by">
+<span class="material-symbols-outlined text-[16px]">sort</span>
+<span id="sortLabel">Name</span>
+</button>
+<div class="hidden absolute right-0 top-9 z-30 w-36 rounded-xl bg-surface/90 dark:bg-inverse-surface/90 backdrop-blur-md shadow-xl border border-outline-variant/50 dark:border-outline/40 py-1" id="sortMenu">
+<button class="sort-opt w-full flex items-center justify-between px-3 py-2 text-left font-label-md text-label-md text-primary dark:text-inverse-primary font-semibold hover:bg-surface-container-low dark:hover:bg-on-background/40" data-sort="name"><span>Name</span><span class="material-symbols-outlined text-[16px]">check</span></button>
+<button class="sort-opt w-full flex items-center justify-between px-3 py-2 text-left font-label-md text-label-md text-on-surface dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-on-background/40" data-sort="date"><span>Date</span><span class="material-symbols-outlined text-[16px] hidden">check</span></button>
+<button class="sort-opt w-full flex items-center justify-between px-3 py-2 text-left font-label-md text-label-md text-on-surface dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-on-background/40" data-sort="size"><span>Size</span><span class="material-symbols-outlined text-[16px] hidden">check</span></button>
+</div>
+</div>
+<!-- Grid/List Toggle -->
+<button aria-label="Toggle Grid or List View" class="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md text-on-surface-variant dark:text-surface-variant border border-outline-variant/50 dark:border-outline/40 active:scale-95 transition-all shrink-0" id="viewToggleBtn" title="Switch to List View">
+<span class="material-symbols-outlined text-[18px]" id="viewToggleIcon">view_list</span>
+</button>
+</div>
+</div>
+<!-- 3. Interactive 2-Column File & Folder Grid (or List View) -->
+<section class="grid grid-cols-2 gap-3" id="fileGrid"></section>
+<!-- Empty State -->
+<div class="hidden flex-col items-center justify-center py-12 text-center" id="emptyState">
+<span class="material-symbols-outlined text-[48px] text-outline dark:text-surface-variant/60 mb-2">folder_off</span>
+<p class="font-title-md text-title-md text-on-surface dark:text-inverse-on-surface">No matching files found</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant mt-1">Try adjusting your search or filter</p>
+</div>
+</main>
+<!-- 4. Floating Action Button (+) -->
+<button aria-label="Upload or Create New" class="fixed bottom-20 right-4 sm:right-[calc(50%-13rem)] z-30 w-14 h-14 rounded-2xl bg-primary-container text-on-primary shadow-lg flex items-center justify-center active:scale-95 hover:bg-primary transition-all" id="fabBtn">
+<span class="material-symbols-outlined text-[28px]">add</span>
+</button>
+<!-- 5. 5-Tab Frosted-Glass Bottom Navigation -->
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 bg-surface/80 dark:bg-inverse-surface/85 backdrop-blur-md border-t border-outline-variant/30 dark:border-outline/30 shadow-[0_-4px_20px_rgba(11,28,48,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.3)] px-1.5 py-2">
+<div class="grid grid-cols-5 gap-0.5">
+<button class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-primary dark:text-inverse-primary font-semibold transition-all active:scale-95" data-tab="my-drive">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">folder</span>
+<span class="font-label-sm text-label-sm mt-0.5">My Drive</span>
+</button>
+<button class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-on-surface-variant dark:text-surface-variant transition-all active:scale-95" data-tab="shared">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Shared</span>
+</button>
+<button class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-on-surface-variant dark:text-surface-variant transition-all active:scale-95" data-tab="photos">
+<span class="material-symbols-outlined text-[22px]">photo_library</span>
+<span class="font-label-sm text-label-sm mt-0.5">Photos</span>
+</button>
+<button class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-on-surface-variant dark:text-surface-variant transition-all active:scale-95" data-tab="recent">
+<span class="material-symbols-outlined text-[22px]">schedule</span>
+<span class="font-label-sm text-label-sm mt-0.5">Recent</span>
+</button>
+<button class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-on-surface-variant dark:text-surface-variant transition-all active:scale-95" data-tab="trash">
+<span class="material-symbols-outlined text-[22px]">delete</span>
+<span class="font-label-sm text-label-sm mt-0.5">Trash</span>
+</button>
+</div>
+</nav>
+<!-- Upload Bottom Sheet Modal -->
+<div class="hidden fixed inset-0 z-40 bg-on-background/40 backdrop-blur-xs transition-opacity" id="uploadSheetBackdrop"></div>
+<div class="hidden fixed bottom-0 left-0 right-0 max-w-md mx-auto z-50 bg-surface/85 dark:bg-inverse-surface/90 backdrop-blur-md rounded-t-3xl p-5 shadow-2xl border-t border-outline-variant/50 dark:border-outline/30 transition-transform isolate" id="uploadSheet">
+<div class="w-10 h-1 rounded-full bg-outline-variant dark:bg-outline mx-auto mb-4"></div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface mb-3">Add to PrakosoDrive</h3>
+<!-- Verified Move Toggle (Disabled in Web Browser) -->
+<div class="mb-3.5 p-3 rounded-xl bg-surface-container-low/70 dark:bg-on-background/40 border border-outline-variant/50 dark:border-outline/30 flex items-start justify-between gap-3 opacity-75">
+<div class="space-y-0.5">
+<p class="font-label-md text-label-md text-on-surface dark:text-inverse-on-surface font-medium">Delete original file/folder after upload (Verified Move — SHA-256)</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant">Tersedia khusus aplikasi Tauri (.exe / .apk) — dinonaktifkan di Web Browser</p>
+</div>
+<label class="relative inline-flex items-center cursor-not-allowed shrink-0 mt-0.5">
+<input class="sr-only peer" disabled="" id="verifiedMoveToggle" type="checkbox"/>
+<div class="w-9 h-5 bg-outline-variant/60 dark:bg-outline/50 rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+</label>
+</div>
+<div class="space-y-2.5">
+<button class="w-full flex items-center gap-3.5 p-3.5 rounded-xl bg-surface-container-low/80 dark:bg-on-background/40 hover:bg-surface-container dark:hover:bg-on-background/60 text-left transition-colors active:scale-98" id="optUploadFiles">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">upload_file</span>
+</div>
+<div>
+<p class="font-title-md text-title-md text-on-surface dark:text-inverse-on-surface">Upload Files (Any Type)</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">Photos, videos, PDFs, or documents</p>
+</div>
+</button>
+<button class="w-full flex items-center gap-3.5 p-3.5 rounded-xl bg-surface-container-low/80 dark:bg-on-background/40 hover:bg-surface-container dark:hover:bg-on-background/60 text-left transition-colors active:scale-98" id="optUploadFolder">
+<div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">drive_folder_upload</span>
+</div>
+<div>
+<p class="font-title-md text-title-md text-on-surface dark:text-inverse-on-surface">Upload Folder</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">Import an entire directory</p>
+</div>
+</button>
+<button class="w-full flex items-center gap-3.5 p-3.5 rounded-xl bg-surface-container-low/80 dark:bg-on-background/40 hover:bg-surface-container dark:hover:bg-on-background/60 text-left transition-colors active:scale-98" id="optCreateFolder">
+<div class="w-10 h-10 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">create_new_folder</span>
+</div>
+<div>
+<p class="font-title-md text-title-md text-on-surface dark:text-inverse-on-surface">Create New Folder</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">Organize your files cleanly</p>
+</div>
+</button>
+</div>
+<button class="w-full mt-4 py-2.5 rounded-xl font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-background/30 transition-colors" id="closeUploadSheet">Cancel</button>
+</div>
+<!-- File Preview Modal -->
+<div class="hidden fixed inset-0 z-50 bg-on-background/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" id="previewModal">
+<div class="w-full max-w-md bg-surface/90 dark:bg-inverse-surface/90 backdrop-blur-md rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl border border-outline-variant/50 dark:border-outline/30 flex flex-col max-h-[795px]">
+<!-- Modal Header -->
+<div class="flex items-center justify-between px-4 py-3 border-b border-outline-variant/40 dark:border-outline/30">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-[22px]" id="previewIcon">description</span>
+<h3 class="font-title-md text-title-md text-on-surface dark:text-inverse-on-surface truncate" id="previewTitle">File Name</h3>
+</div>
+<button class="p-1.5 rounded-full hover:bg-surface-container-low dark:hover:bg-on-background/40 text-on-surface-variant dark:text-surface-variant" id="closePreviewBtn">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Body (Preview Area) -->
+<div class="p-4 flex flex-col items-center justify-center bg-surface-container-low/60 dark:bg-on-background/20 min-h-[220px]" id="previewBody">
+<!-- Dynamic preview content -->
+</div>
+<!-- Metadata -->
+<div class="px-4 py-3 space-y-1.5 border-t border-outline-variant/40 dark:border-outline/30">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant dark:text-surface-variant">Size &amp; Type</span>
+<span class="text-on-surface dark:text-inverse-on-surface font-medium" id="previewMetaSize">4.2 MB · JPG Image</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant dark:text-surface-variant">Modified</span>
+<span class="text-on-surface dark:text-inverse-on-surface font-medium" id="previewMetaDate">Oct 14, 2026</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="grid grid-cols-3 gap-2 p-4 pt-2">
+<button class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-primary-fixed/60 dark:bg-on-primary-fixed-variant/40 text-on-primary-fixed dark:text-inverse-on-surface font-label-md text-label-md active:scale-95 transition-transform" id="btnDownload">
+<span class="material-symbols-outlined text-[20px]">download</span>
+<span>Download</span>
+</button>
+<button class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-secondary-container/70 dark:bg-on-secondary-fixed-variant/40 text-on-secondary-container dark:text-secondary-fixed font-label-md text-label-md active:scale-95 transition-transform" id="btnShare">
+<span class="material-symbols-outlined text-[20px]">group_add</span>
+<span>Share Family</span>
+</button>
+<button class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-error-container/80 text-on-error-container font-label-md text-label-md active:scale-95 transition-transform" id="btnDelete">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+<span>Delete</span>
+</button>
+</div>
+</div>
+</div><div class="hidden fixed inset-0 z-50 bg-on-background/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" id="migrateModal" onclick="if(event.target===this)this.classList.add('hidden');"><div class="w-full max-w-md bg-surface/90 dark:bg-inverse-surface/90 backdrop-blur-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl border border-outline-variant/50 dark:border-outline/40 space-y-4"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary dark:text-inverse-primary text-[22px]">drive_file_move</span><h3 class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface">Migrate to Device</h3></div><button class="p-1.5 rounded-full hover:bg-surface-container-low dark:hover:bg-on-background/40 text-on-surface-variant dark:text-surface-variant" onclick="document.getElementById('migrateModal').classList.add('hidden');" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="space-y-3"><div><label class="block font-label-md text-label-md text-on-surface-variant dark:text-surface-variant mb-1">Target Storage Node</label><select class="w-full h-10 px-3 rounded-xl bg-surface-container-low dark:bg-on-background/40 text-on-surface dark:text-inverse-on-surface border border-outline-variant/60 dark:border-outline/40 font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/40"><option>ASUS K31AM-J · Primary (Online · 107.5 GB free)</option><option>Laptop-i5 · Cold Storage (Offline · 412.0 GB free)</option></select></div><div class="grid grid-cols-2 gap-2"><button class="py-2 rounded-xl bg-primary-fixed text-on-primary-fixed dark:bg-inverse-primary dark:text-on-primary-fixed font-label-md text-label-md font-semibold" type="button">Move</button><button class="py-2 rounded-xl bg-surface-container-low dark:bg-on-background/40 text-on-surface-variant dark:text-surface-variant border border-outline-variant/60 dark:border-outline/40 font-label-md text-label-md" type="button">Copy</button></div><div class="rounded-xl bg-surface-container-low/80 dark:bg-on-background/40 border border-outline-variant/50 dark:border-outline/30 p-3 space-y-2"><div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-on-surface dark:text-inverse-on-surface font-medium" id="migrateStatusText">SHA-256 Verification · Ready</span><span class="text-primary dark:text-inverse-primary font-semibold" id="migratePercentText">0%</span></div><div class="w-full h-1.5 rounded-full bg-surface-container dark:bg-on-background/60 overflow-hidden"><div class="h-full rounded-full bg-primary-container dark:bg-inverse-primary transition-all duration-500" id="migrateProgressBar" style="width: 0%;"></div></div></div></div><div class="flex gap-2 pt-1"><button class="flex-1 py-2.5 rounded-xl bg-surface-container-low dark:bg-on-background/40 text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg" onclick="document.getElementById('migrateModal').classList.add('hidden');" type="button">Cancel</button><button class="flex-1 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-sm active:scale-98 transition-all" onclick="document.getElementById('migrateStatusText').textContent='SHA-256 Verified · Migrating...';document.getElementById('migratePercentText').textContent='100%';document.getElementById('migrateProgressBar').style.width='100%';" type="button">Start Migration</button></div></div></div>
+<!-- Interactive Login Modal (Triggered by Account/Avatar Button) -->
+<div class="hidden fixed inset-0 z-50 bg-on-background/50 backdrop-blur-sm flex items-center justify-center p-4" id="loginModal">
+<div class="w-full max-w-sm bg-surface/90 dark:bg-inverse-surface/90 backdrop-blur-md rounded-2xl p-5 shadow-2xl border border-outline-variant/50 dark:border-outline/40">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2.5">
+<img alt="PrakosoDrive Logo" class="w-6 h-6 rounded-md object-cover shadow-xs" src="https://lh3.googleusercontent.com/aida/ALJJyrCepjanlDvb2ZBk8QPhS07tIsu6igYi9lHVw3Rnp4vNtZmFos6XYB-2jZQ25n4WXWEGae0ITjXjbubSq9LN-FtRv_VNxhY_d71omx_76NZspm0Cq_rgWDma_TCnp1a68XFVR9dGW49xnWAI5LxbYUXUpUSX-GB8Go2Aav-S1DcpB4xlDHppD2eEdGH7N3zS9twzMoXyggoyAbDJ3H7niNTPmVENdrpb3uyVKiJwclE"/>
+<h3 class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface">Masuk ke PrakosoDrive</h3>
+</div>
+<button aria-label="Close Login Modal" class="p-1 rounded-full hover:bg-surface-container-low dark:hover:bg-on-background/40 text-on-surface-variant dark:text-surface-variant" id="closeLoginBtn">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<form class="space-y-3.5" id="loginForm">
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant dark:text-surface-variant mb-1" for="loginUsername">Username</label>
+<input class="w-full h-10 px-3 rounded-xl bg-surface-container-low dark:bg-on-background/40 text-on-surface dark:text-inverse-on-surface border border-outline-variant/60 dark:border-outline/40 font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/40 dark:focus:ring-inverse-primary/40" id="loginUsername" placeholder="e.g. Alya K." required="" type="text" value="Alya K."/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant dark:text-surface-variant mb-1" for="loginPassword">Password</label>
+<input class="w-full h-10 px-3 rounded-xl bg-surface-container-low dark:bg-on-background/40 text-on-surface dark:text-inverse-on-surface border border-outline-variant/60 dark:border-outline/40 font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/40 dark:focus:ring-inverse-primary/40" id="loginPassword" placeholder="••••••••" required="" type="password" value="••••••••"/>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-outline-variant text-primary focus:ring-primary/40" id="loginRemember" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">Remember Me</span>
+</label>
+<button class="font-label-md text-label-md text-primary dark:text-inverse-primary hover:underline" id="forgotPwdBtn" type="button">Lupa sandi?</button>
+</div>
+<button class="w-full py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-sm active:scale-98 transition-all" type="submit">Sign In</button>
+</form>
+</div>
+</div>
+<!-- Toast Notification -->
+<div class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-on-surface/90 text-surface dark:bg-inverse-on-surface/90 dark:text-inverse-surface backdrop-blur-md font-label-md text-label-md shadow-lg transition-all" id="toast">
+      Action completed
+    </div>
+</div>
+<script>
+    // --- State & Data ---
+    const state = {
+      currentTab: 'my-drive', // 'my-drive', 'shared', 'photos', 'recent', 'trash'
+      currentFilter: 'all',   // 'all', 'photo', 'video', 'doc'
+      sortBy: 'name',         // 'name', 'date', 'size'
+      viewMode: 'grid',       // 'grid', 'list'
+      themeMode: 'auto',      // 'auto', 'light', 'dark'
+      searchQuery: '',
+      currentPath: ['My Drive', 'Liburan 2026'],
+      selectedFileId: null,
+      activeUser: 'Alya K.',
+      items: [
+        { id: 'f1', type: 'folder', name: 'Bali Beach Photos', parent: 'Liburan 2026', meta: '24 items', sizeBytes: 0, date: 'Oct 12, 2026', dateTs: 20261012, shared: true, trashed: false },
+        { id: 'f2', type: 'folder', name: 'Hotel & Flights', parent: 'Liburan 2026', meta: '6 items', sizeBytes: 0, date: 'Oct 10, 2026', dateTs: 20261010, shared: true, trashed: false },
+        { id: '1', type: 'photo', name: 'Bali_Sunset_2026.jpg', parent: 'Liburan 2026', size: '4.8 MB', sizeBytes: 4800000, date: 'Oct 14, 2026', dateTs: 20261014, shared: true, recent: true, previewImg: true, trashed: false },
+        { id: '2', type: 'video', name: 'Family_Dinner.mp4', parent: 'Liburan 2026', size: '128 MB', sizeBytes: 128000000, date: 'Oct 13, 2026', dateTs: 20261013, shared: true, recent: true, trashed: false },
+        { id: '3', type: 'doc', name: 'Itinerary_Bali_2026.pdf', parent: 'Liburan 2026', size: '1.2 MB', sizeBytes: 1200000, date: 'Oct 09, 2026', dateTs: 20261009, shared: true, recent: false, trashed: false },
+        { id: '4', type: 'doc', name: 'Packing_List.docx', parent: 'Liburan 2026', size: '420 KB', sizeBytes: 420000, date: 'Oct 08, 2026', dateTs: 20261008, shared: false, recent: true, trashed: false },
+        // Nested items inside "Bali Beach Photos"
+        { id: '5', type: 'photo', name: 'Uluwatu_Cliff.jpg', parent: 'Bali Beach Photos', size: '5.1 MB', sizeBytes: 5100000, date: 'Oct 12, 2026', dateTs: 20261012, shared: true, recent: true, previewImg: true, trashed: false },
+        { id: '6', type: 'photo', name: 'Seminyak_Waves.jpg', parent: 'Bali Beach Photos', size: '3.9 MB', sizeBytes: 3900000, date: 'Oct 12, 2026', dateTs: 20261012, shared: true, recent: false, previewImg: true, trashed: false },
+        // Nested items inside "Hotel & Flights"
+        { id: '7', type: 'doc', name: 'Garuda_Boarding_Pass.pdf', parent: 'Hotel & Flights', size: '840 KB', sizeBytes: 840000, date: 'Oct 10, 2026', dateTs: 20261010, shared: true, recent: false, trashed: false }
+      ]
+    };
+
+    // --- DOM Elements ---
+    const htmlEl = document.documentElement;
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const fileGrid = document.getElementById('fileGrid');
+    const emptyState = document.getElementById('emptyState');
+    const breadcrumbNav = document.getElementById('breadcrumbNav');
+    const familyStrip = document.getElementById('familyStrip');
+    const filterPills = document.querySelectorAll('.filter-pill');
+    const navTabs = document.querySelectorAll('.nav-tab');
+    const viewToggleBtn = document.getElementById('viewToggleBtn');
+    const viewToggleIcon = document.getElementById('viewToggleIcon');
+    const sortBtn = document.getElementById('sortBtn');
+    const sortLabel = document.getElementById('sortLabel');
+    const sortMenu = document.getElementById('sortMenu');
+    const sortOpts = document.querySelectorAll('.sort-opt');
+
+    // Pull-to-refresh
+    const mainScrollArea = document.getElementById('mainScrollArea');
+    const pullRefreshBar = document.getElementById('pullRefreshBar');
+    const pullRefreshIcon = document.getElementById('pullRefreshIcon');
+    const pullRefreshText = document.getElementById('pullRefreshText');
+
+    // Login Modal
+    const avatarBtn = document.getElementById('avatarBtn');
+    const loginModal = document.getElementById('loginModal');
+    const closeLoginBtn = document.getElementById('closeLoginBtn');
+    const loginForm = document.getElementById('loginForm');
+    const loginUsername = document.getElementById('loginUsername');
+    const forgotPwdBtn = document.getElementById('forgotPwdBtn');
+
+    // Upload Sheet & Banner
+    const fabBtn = document.getElementById('fabBtn');
+    const uploadSheet = document.getElementById('uploadSheet');
+    const uploadSheetBackdrop = document.getElementById('uploadSheetBackdrop');
+    const closeUploadSheet = document.getElementById('closeUploadSheet');
+    const uploadBanner = document.getElementById('uploadBanner');
+    const uploadFileName = document.getElementById('uploadFileName');
+    const uploadProgressBar = document.getElementById('uploadProgressBar');
+    const dismissUploadBtn = document.getElementById('dismissUploadBtn');
+
+    // Preview Modal
+    const previewModal = document.getElementById('previewModal');
+    const closePreviewBtn = document.getElementById('closePreviewBtn');
+    const previewTitle = document.getElementById('previewTitle');
+    const previewIcon = document.getElementById('previewIcon');
+    const previewBody = document.getElementById('previewBody');
+    const previewMetaSize = document.getElementById('previewMetaSize');
+    const previewMetaDate = document.getElementById('previewMetaDate');
+    const btnDownload = document.getElementById('btnDownload');
+    const btnShare = document.getElementById('btnShare');
+    const btnDelete = document.getElementById('btnDelete');
+    const toast = document.getElementById('toast');
+
+    // --- Helpers ---
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function getFileVisuals(type) {
+      switch (type) {
+        case 'folder':
+          return { icon: 'folder', colorClass: 'text-primary dark:text-inverse-primary', bgClass: 'bg-primary-fixed/60 dark:bg-on-primary-fixed-variant/40' };
+        case 'photo':
+          return { icon: 'image', colorClass: 'text-tertiary dark:text-tertiary-fixed-dim', bgClass: 'bg-tertiary-fixed/70 dark:bg-on-tertiary-fixed-variant/40' };
+        case 'video':
+          return { icon: 'movie', colorClass: 'text-error dark:text-error-container', bgClass: 'bg-error-container/70 dark:bg-on-error-container/40' };
+        case 'doc':
+        default:
+          return { icon: 'description', colorClass: 'text-secondary dark:text-secondary-fixed-dim', bgClass: 'bg-secondary-container/70 dark:bg-on-secondary-fixed-variant/40' };
+      }
+    }
+
+    // --- 3-State Theme Toggle (Auto / Light / Dark) ---
+    const osDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme() {
+      const useDark = state.themeMode === 'dark' || (state.themeMode === 'auto' && osDarkQuery.matches);
+      htmlEl.classList.toggle('dark', useDark);
+      htmlEl.classList.toggle('light', !useDark);
+
+      if (state.themeMode === 'auto') {
+        themeIcon.textContent = 'brightness_auto';
+        themeToggleBtn.title = 'Theme: Auto (OS)';
+      } else if (state.themeMode === 'light') {
+        themeIcon.textContent = 'light_mode';
+        themeToggleBtn.title = 'Theme: Light';
+      } else {
+        themeIcon.textContent = 'dark_mode';
+        themeToggleBtn.title = 'Theme: Dark';
+      }
+    }
+
+    osDarkQuery.addEventListener('change', () => {
+      if (state.themeMode === 'auto') applyTheme();
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      const order = ['auto', 'light', 'dark'];
+      const nextIdx = (order.indexOf(state.themeMode) + 1) % order.length;
+      state.themeMode = order[nextIdx];
+      applyTheme();
+      const labels = { auto: 'Theme: Auto (OS)', light: 'Theme: Light', dark: 'Theme: Dark' };
+      showToast(labels[state.themeMode]);
+    });
+
+    applyTheme();
+
+    // --- Sort Menu ---
+    sortBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sortMenu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => sortMenu.classList.add('hidden'));
+
+    sortOpts.forEach(opt => {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.sortBy = opt.dataset.sort;
+        sortLabel.textContent = opt.dataset.sort.charAt(0).toUpperCase() + opt.dataset.sort.slice(1);
+        sortOpts.forEach(o => {
+          const isSelected = o.dataset.sort === state.sortBy;
+          o.querySelector('.material-symbols-outlined').classList.toggle('hidden', !isSelected);
+          o.classList.toggle('text-primary', isSelected);
+          o.classList.toggle('dark:text-inverse-primary', isSelected);
+          o.classList.toggle('font-semibold', isSelected);
+        });
+        sortMenu.classList.add('hidden');
+        renderGrid();
+      });
+    });
+
+    // --- Pull-down / Swipe-to-Refresh ---
+    let isRefreshing = false;
+    let touchStartY = 0;
+
+    function triggerRefresh() {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      pullRefreshIcon.classList.add('animate-spin');
+      pullRefreshText.textContent = 'Refreshing PrakosoDrive...';
+      setTimeout(() => {
+        isRefreshing = false;
+        pullRefreshIcon.classList.remove('animate-spin');
+        pullRefreshText.textContent = 'Pull or tap to refresh';
+        renderGrid();
+        showToast('PrakosoDrive synced');
+      }, 1100);
+    }
+
+    pullRefreshBar.addEventListener('click', triggerRefresh);
+    mainScrollArea.addEventListener('touchstart', (e) => {
+      if (mainScrollArea.scrollTop <= 0) {
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    mainScrollArea.addEventListener('touchend', (e) => {
+      if (mainScrollArea.scrollTop <= 0 && touchStartY > 0) {
+        const pullDistance = e.changedTouches[0].clientY - touchStartY;
+        if (pullDistance > 60) {
+          triggerRefresh();
+        }
+      }
+      touchStartY = 0;
+    }, { passive: true });
+
+    // --- Interactive Login Modal ---
+    avatarBtn.addEventListener('click', () => {
+      loginModal.classList.remove('hidden');
+    });
+    closeLoginBtn.addEventListener('click', () => {
+      loginModal.classList.add('hidden');
+    });
+    loginModal.addEventListener('click', (e) => {
+      if (e.target === loginModal) loginModal.classList.add('hidden');
+    });
+    forgotPwdBtn.addEventListener('click', () => {
+      showToast('Password reset link sent');
+    });
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = loginUsername.value.trim() || 'Alya K.';
+      state.activeUser = name;
+      const initials = name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'AK';
+      avatarBtn.textContent = initials;
+      avatarBtn.title = `${name} (Active)`;
+      loginModal.classList.add('hidden');
+      showToast(`Signed in as ${name}`);
+    });
+
+    // --- Grid / List View Toggle ---
+    viewToggleBtn.addEventListener('click', () => {
+      state.viewMode = state.viewMode === 'grid' ? 'list' : 'grid';
+      viewToggleIcon.textContent = state.viewMode === 'grid' ? 'view_list' : 'grid_view';
+      viewToggleBtn.title = state.viewMode === 'grid' ? 'Switch to List View' : 'Switch to Grid View';
+      renderGrid();
+    });
+
+    // --- Search ---
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', state.searchQuery === '');
+      renderGrid();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderGrid();
+    });
+
+    // --- Filter Pills ---
+    filterPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        state.currentFilter = pill.dataset.filter;
+        updateFilterPillsUI();
+        renderGrid();
+      });
+    });
+
+    function updateFilterPillsUI() {
+      filterPills.forEach(pill => {
+        const isActive = pill.dataset.filter === state.currentFilter;
+        if (isActive) {
+          pill.className = 'filter-pill px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-primary-fixed text-on-primary-fixed dark:bg-inverse-primary dark:text-on-primary-fixed transition-all shrink-0';
+        } else {
+          pill.className = 'filter-pill px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md text-on-surface-variant dark:text-surface-variant border border-outline-variant/60 dark:border-outline/40 transition-all shrink-0';
+        }
+      });
+    }
+
+    // --- Bottom Navigation Tabs ---
+    navTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.currentTab = tab.dataset.tab;
+        navTabs.forEach(t => {
+          const icon = t.querySelector('.material-symbols-outlined');
+          if (t.dataset.tab === state.currentTab) {
+            t.className = 'nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-primary dark:text-inverse-primary font-semibold transition-all active:scale-95';
+            icon.style.fontVariationSettings = "'FILL' 1";
+          } else {
+            t.className = 'nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-on-surface-variant dark:text-surface-variant transition-all active:scale-95';
+            icon.style.fontVariationSettings = "'FILL' 0";
+          }
+        });
+
+        // Show Family Strip only on Shared tab
+        familyStrip.classList.toggle('hidden', state.currentTab !== 'shared');
+        renderGrid();
+      });
+    });
+
+    // --- Breadcrumbs ---
+    function renderBreadcrumbs() {
+      breadcrumbNav.innerHTML = '';
+      if (state.currentTab !== 'my-drive') {
+        const tabNames = { 'shared': 'Shared Family', 'photos': 'Photos & Videos', 'recent': 'Recent Files', 'trash': 'Trash' };
+        const span = document.createElement('span');
+        span.className = 'font-label-lg text-label-lg text-on-surface dark:text-inverse-on-surface font-semibold';
+        span.textContent = tabNames[state.currentTab];
+        breadcrumbNav.appendChild(span);
+        return;
+      }
+
+      state.currentPath.forEach((segment, idx) => {
+        const btn = document.createElement('button');
+        const isLast = idx === state.currentPath.length - 1;
+        btn.className = isLast
+          ? 'text-on-surface dark:text-inverse-on-surface font-semibold shrink-0'
+          : 'hover:text-primary dark:hover:text-inverse-primary shrink-0';
+        btn.textContent = segment;
+        btn.addEventListener('click', () => {
+          if (idx === 0) {
+            state.currentPath = ['My Drive', 'Liburan 2026'];
+          } else {
+            state.currentPath = state.currentPath.slice(0, idx + 1);
+          }
+          renderBreadcrumbs();
+          renderGrid();
+        });
+        breadcrumbNav.appendChild(btn);
+
+        if (!isLast) {
+          const sep = document.createElement('span');
+          sep.className = 'material-symbols-outlined text-[16px] text-outline shrink-0';
+          sep.textContent = 'chevron_right';
+          breadcrumbNav.appendChild(sep);
+        }
+      });
+    }
+
+    // --- Render 2-Column File & Folder Grid (or List View) ---
+    function renderGrid() {
+      renderBreadcrumbs();
+      const currentFolder = state.currentPath[state.currentPath.length - 1];
+
+      let filtered = state.items.filter(item => {
+        if (state.currentTab === 'trash') {
+          if (!item.trashed) return false;
+        } else {
+          if (item.trashed) return false;
+          if (state.currentTab === 'my-drive') {
+            if (state.searchQuery === '' && item.parent !== currentFolder) return false;
+          } else if (state.currentTab === 'shared') {
+            if (!item.shared) return false;
+          } else if (state.currentTab === 'photos') {
+            if (item.type !== 'photo' && item.type !== 'video') return false;
+          } else if (state.currentTab === 'recent') {
+            if (!item.recent) return false;
+          }
+        }
+
+        // Pill filtering
+        if (state.currentFilter !== 'all') {
+          if (item.type !== state.currentFilter) return false;
+        }
+
+        // Search filtering
+        if (state.searchQuery !== '') {
+          if (!item.name.toLowerCase().includes(state.searchQuery)) return false;
+        }
+
+        return true;
+      });
+
+      // Sort items (folders first, then by selected sort criteria)
+      filtered.sort((a, b) => {
+        if (a.type === 'folder' && b.type !== 'folder') return -1;
+        if (a.type !== 'folder' && b.type === 'folder') return 1;
+        if (state.sortBy === 'name') return a.name.localeCompare(b.name);
+        if (state.sortBy === 'date') return (b.dateTs || 0) - (a.dateTs || 0);
+        if (state.sortBy === 'size') return (b.sizeBytes || 0) - (a.sizeBytes || 0);
+        return 0;
+      });
+
+      fileGrid.innerHTML = '';
+      fileGrid.className = state.viewMode === 'grid' ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-2';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        return;
+      }
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      filtered.forEach(item => {
+        const vis = getFileVisuals(item.type);
+        const card = document.createElement('div');
+        if (state.viewMode === 'grid') {
+          card.className = 'group rounded-xl bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md border border-outline-variant/50 dark:border-outline/30 p-3.5 shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-98 flex flex-col justify-between';
+          card.innerHTML = `
+            <div class="flex items-start justify-between mb-3 relative">
+              <div class="w-10 h-10 rounded-lg ${vis.bgClass} ${vis.colorClass} flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]">${vis.icon}</span>
+              </div>
+              <button class="text-on-surface-variant dark:text-surface-variant p-1 rounded-full hover:bg-surface-container-low dark:hover:bg-on-background/50" onclick="event.stopPropagation(); this.nextElementSibling.classList.toggle('hidden');">
+                <span class="material-symbols-outlined text-[18px]">more_vert</span>
+              </button>
+              <div class="hidden absolute right-0 top-8 z-30 w-44 rounded-xl bg-surface/95 dark:bg-inverse-surface/95 backdrop-blur-md shadow-xl border border-outline-variant/50 dark:border-outline/40 py-1" onclick="event.stopPropagation();">
+                <button type="button" class="w-full flex items-center gap-2 px-3 py-2 text-left font-label-md text-label-md text-on-surface dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-on-background/40 transition-colors" onclick="event.stopPropagation(); this.parentElement.classList.add('hidden'); document.getElementById('migrateModal').classList.remove('hidden');">
+                  <span class="material-symbols-outlined text-[18px] text-primary dark:text-inverse-primary">drive_file_move</span>
+                  <span>Migrate to Device...</span>
+                </button>
+              </div>
+            </div>
+            <div>
+              <p class="font-title-md text-title-md text-on-surface dark:text-inverse-on-surface truncate">${item.name}</p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant mt-0.5 truncate">${item.type === 'folder' ? item.meta : item.size}</p>
+            </div>
+          `;
+        } else {
+          card.className = 'group rounded-xl bg-surface-container-lowest/80 dark:bg-on-background/30 backdrop-blur-md border border-outline-variant/50 dark:border-outline/30 px-3.5 py-2.5 shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-98 flex items-center gap-3';
+          card.innerHTML = `
+            <div class="w-10 h-10 rounded-lg ${vis.bgClass} ${vis.colorClass} flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]">${vis.icon}</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="font-title-md text-title-md text-on-surface dark:text-inverse-on-surface truncate">${item.name}</p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant truncate">${item.type === 'folder' ? item.meta : item.size} · ${item.date}</p>
+            </div>
+            <button class="text-on-surface-variant dark:text-surface-variant p-1 rounded-full hover:bg-surface-container-low dark:hover:bg-on-background/50 shrink-0">
+              <span class="material-symbols-outlined text-[18px]">more_vert</span>
+            </button>
+          `;
+        }
+
+        card.addEventListener('click', () => {
+          if (item.type === 'folder') {
+            state.currentTab = 'my-drive';
+            state.currentPath.push(item.name);
+            renderGrid();
+          } else {
+            openPreviewModal(item);
+          }
+        });
+
+        fileGrid.appendChild(card);
+      });
+    }
+
+    // --- Preview Modal ---
+    function openPreviewModal(item) {
+      state.selectedFileId = item.id;
+      const vis = getFileVisuals(item.type);
+      previewTitle.textContent = item.name;
+      previewIcon.textContent = vis.icon;
+      previewMetaSize.textContent = `${item.size} · ${item.type.toUpperCase()}`;
+      previewMetaDate.textContent = item.date;
+
+      if (item.type === 'photo') {
+        previewBody.innerHTML = `
+          <img src="placeholder" data-alt="A serene tropical sunset over a calm Bali beach with golden-hour reflections on the wet sand and gentle ocean waves. The minimalist photography style features crisp natural lighting, soft pastel blues, and warm amber highlights that complement a clean light-mode cloud storage interface." class="w-full h-48 object-cover rounded-xl shadow-sm" />
+        `;
+      } else if (item.type === 'video') {
+        previewBody.innerHTML = `
+          <div class="w-full h-44 rounded-xl bg-inverse-surface flex flex-col items-center justify-center text-inverse-on-surface relative overflow-hidden">
+            <span class="material-symbols-outlined text-[48px] text-inverse-primary mb-1">play_circle</span>
+            <span class="font-label-md text-label-md">02:14 · HD Video</span>
+          </div>
+        `;
+      } else {
+        previewBody.innerHTML = `
+          <div class="w-full p-5 rounded-xl bg-surface-container-lowest dark:bg-inverse-surface border border-outline-variant/50 dark:border-outline/40 text-left space-y-2 shadow-sm">
+            <div class="flex items-center gap-2 text-primary dark:text-inverse-primary">
+              <span class="material-symbols-outlined text-[20px]">article</span>
+              <span class="font-label-lg text-label-lg font-semibold">Document Preview</span>
+            </div>
+            <p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant leading-relaxed">
+              Day 1: Arrival at Ngurah Rai Airport, check-in at Seminyak Resort, sunset dinner at Jimbaran Bay.<br>
+              Day 2: Uluwatu Temple & Kecak Dance.
+            </p>
+          </div>
+        `;
+      }
+
+      previewModal.classList.remove('hidden');
+    }
+
+    closePreviewBtn.addEventListener('click', () => previewModal.classList.add('hidden'));
+    previewModal.addEventListener('click', (e) => {
+      if (e.target === previewModal) previewModal.classList.add('hidden');
+    });
+
+    btnDownload.addEventListener('click', () => {
+      previewModal.classList.add('hidden');
+      showToast('Downloading file to device...');
+    });
+
+    btnShare.addEventListener('click', () => {
+      const item = state.items.find(i => i.id === state.selectedFileId);
+      if (item) item.shared = true;
+      previewModal.classList.add('hidden');
+      showToast('Shared with Prakoso Family');
+      renderGrid();
+    });
+
+    btnDelete.addEventListener('click', () => {
+      const item = state.items.find(i => i.id === state.selectedFileId);
+      if (item) item.trashed = true;
+      previewModal.classList.add('hidden');
+      showToast('File moved to Trash');
+      renderGrid();
+    });
+
+    // --- Upload Bottom Sheet & Progress Banner ---
+    function openSheet() {
+      uploadSheetBackdrop.classList.remove('hidden');
+      uploadSheet.classList.remove('hidden');
+    }
+    function closeSheet() {
+      uploadSheetBackdrop.classList.add('hidden');
+      uploadSheet.classList.add('hidden');
+    }
+
+    fabBtn.addEventListener('click', openSheet);
+    closeUploadSheet.addEventListener('click', closeSheet);
+    uploadSheetBackdrop.addEventListener('click', closeSheet);
+
+    function triggerUploadProgress(label) {
+      closeSheet();
+      uploadFileName.textContent = label;
+      uploadProgressBar.style.width = '68%';
+      uploadBanner.classList.remove('hidden');
+      setTimeout(() => {
+        uploadProgressBar.style.width = '100%';
+        uploadFileName.textContent = 'Upload complete · Saved to SSD';
+      }, 1800);
+    }
+
+    document.getElementById('optUploadFiles').addEventListener('click', () => {
+      triggerUploadProgress('IMG_4021.mp4 — 68% · 4.2 MB/s');
+    });
+
+    document.getElementById('optUploadFolder').addEventListener('click', () => {
+      triggerUploadProgress('Trip_Backup_2026/ — 68% · 4.2 MB/s');
+    });
+
+    document.getElementById('optCreateFolder').addEventListener('click', () => {
+      closeSheet();
+      const currentFolder = state.currentPath[state.currentPath.length - 1];
+      state.items.unshift({
+        id: 'f_' + Date.now(),
+        type: 'folder',
+        name: 'New Folder',
+        parent: currentFolder,
+        meta: '0 items',
+        sizeBytes: 0,
+        date: 'Just now',
+        dateTs: 20261015,
+        shared: false,
+        trashed: false
+      });
+      renderGrid();
+      showToast('Created "New Folder"');
+    });
+
+    dismissUploadBtn.addEventListener('click', () => {
+      uploadBanner.classList.add('hidden');
+    });
+
+    // Initial Render
+    renderGrid();
+  </script>
+</body></html>

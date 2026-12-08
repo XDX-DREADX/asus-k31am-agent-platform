@@ -1,0 +1,316 @@
+<!-- PrakosoDrive — File Preview & Migration -->
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PrakosoDrive — File Preview &amp; Multi-Device Migration</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'type-folder': '#2563EB',
+        'type-photo': '#EC4899',
+        'type-video': '#8B5CF6',
+        'type-pdf': '#EF4444',
+        'type-doc': '#0284C7',
+        'type-archive': '#F59E0B',
+        'type-audio': '#10B981',
+        'type-binary': '#64748B',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBE1FF',
+        'light-on-primary-container': '#002A78',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EEF2FF',
+        'light-on-secondary-container': '#1E293B',
+        'light-success': '#117A38',
+        'light-warning': '#AE5F05',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-low': '#EEF2FF',
+        'light-surface-container': '#F0F9FF',
+        'light-surface-container-high': '#E2E8F0',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'dark-primary': '#3B82F6',
+        'dark-on-primary': '#090D16',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#EFF6FF',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-success': '#22C55E',
+        'dark-warning': '#F59E0B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#090D16',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#090D16',
+        'dark-surface-container-low': '#0F172A',
+        'dark-surface-container': '#111827',
+        'dark-surface-container-high': '#1E293B',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#6B7B91',
+        'dark-outline-variant': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'sidebar-width': '260px',
+      },
+      fontFamily: {
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .glass-backdrop {
+      background-image:
+        radial-gradient(at 10% 15%, rgba(37, 99, 235, 0.14) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(56, 189, 248, 0.16) 0px, transparent 44%),
+        radial-gradient(at 75% 85%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+        linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 50%, #F0F9FF 100%);
+    }
+    .dark .glass-backdrop {
+      background-image:
+        radial-gradient(at 12% 18%, rgba(59, 130, 246, 0.18) 0px, transparent 46%),
+        radial-gradient(at 85% 15%, rgba(14, 165, 233, 0.12) 0px, transparent 42%),
+        radial-gradient(at 72% 88%, rgba(37, 99, 235, 0.14) 0px, transparent 52%),
+        linear-gradient(135deg, #090D16 0%, #0F172A 52%, #111827 100%);
+    }
+    .glass-panel {
+      background-color: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
+    }
+    .dark .glass-panel {
+      background-color: rgba(22, 26, 34, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+    }
+    .glass-elevated {
+      background-color: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+    }
+    .dark .glass-elevated {
+      background-color: rgba(22, 26, 34, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+    }
+  </style>
+</head>
+<body class="font-body text-light-on-surface dark:text-dark-on-surface antialiased">
+  <div class="glass-backdrop min-h-[1024px] flex flex-col gap-gutter-md p-gutter-md relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Contextual Top Glass Header -->
+    <header class="glass-panel backdrop-blur-xl rounded-lg px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <a href="../prakoso-drive-home/PrakosoDrive.html" aria-label="Back to Backup Keluarga" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-background/70 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/60 dark:border-dark-outline-variant/50 text-light-on-surface dark:text-dark-on-surface hover:bg-light-background dark:hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <span class="material-symbols-outlined text-[22px] text-type-video shrink-0" aria-hidden="true">movie</span>
+        <div class="min-w-0">
+          <h1 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="headline-sm">Uluwatu_Sunset_4K.mp4</h1>
+          <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="mono-sm">ASUS K31AM-J · Backup Keluarga · 128.4 MB</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <div class="flex items-center p-0.5 rounded-full bg-light-background/60 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/60 dark:border-dark-outline-variant/50" role="group" aria-label="Theme switcher">
+          <button type="button" data-theme-mode="auto" aria-pressed="false" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Auto</span></button>
+          <button type="button" data-theme-mode="light" aria-pressed="true" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"><span data-design-text-token="label-sm">Light</span></button>
+          <button type="button" data-theme-mode="dark" aria-pressed="false" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Dark</span></button>
+        </div>
+        <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 rounded-md bg-light-background/80 dark:bg-dark-surface-container-high/70 border border-light-outline-variant/70 dark:border-dark-outline-variant/50 font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+          <span data-design-text-token="label-md">Download</span>
+        </button>
+      </div>
+    </header>
+    <!-- Split Preview + Multi-Device Migration Modal Panel -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+      <!-- Left/Center: Media Preview Stage (7 cols) -->
+      <section aria-label="File Preview" class="lg:col-span-7 glass-panel backdrop-blur-xl rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+        <div class="relative rounded-md overflow-hidden flex-1 min-h-[340px]">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAxL0AvYsbnIQJVVF16tJcAA8wICHb0EYJ93C0qmAONvcJ_xFgw4Vwl46jfY1PYeefjzxYJJfV4R8mRzIxzBDM97BmO6Gs5Fsi9bNC-vdbcM_OLe7glw5JrUb5y7M1YomF6SxGe2awQTWEiulP-LY_kCXHIN0Xy-ssEk3At0rdJURrSQ3kwPWpvWMzZ_Xql-3tRp5n2Ok_4ud0uRXFCS8wig5Oh_rEmz5QjlJa4My6zAWYcdvnRVzsV85zt" alt="Uluwatu Sunset 4K video preview" class="w-full h-full object-cover">
+          <div class="absolute inset-0 bg-gradient-to-t from-dark-surface/85 via-transparent to-transparent"></div>
+          <button type="button" aria-label="Play video preview" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-light-primary/90 text-light-on-primary flex items-center justify-center shadow-lg hover:scale-105 transition-transform">
+            <span class="material-symbols-outlined text-[34px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+          </button>
+          <!-- Video Scrubber Bar -->
+          <div class="absolute bottom-0 left-0 right-0 p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="w-full h-1.5 rounded-full bg-dark-on-surface/25 overflow-hidden">
+              <div class="h-full rounded-full bg-dark-primary" style="width: 38%;"></div>
+            </div>
+            <div class="flex items-center justify-between text-dark-on-surface">
+              <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">01:24 / 03:45</span>
+              <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4K · 60fps · H.265</span>
+            </div>
+          </div>
+        </div>
+        <!-- File Integrity & Metadata Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+          <div class="p-gutter-sm rounded-md bg-light-surface-container-low/70 dark:bg-dark-surface-container-high/50 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">SHA-256 Checksum</span>
+            <span class="font-mono text-mono-sm text-light-success dark:text-dark-success truncate" data-design-text-token="mono-sm">8f4c2b...e91a Verified</span>
+          </div>
+          <div class="p-gutter-sm rounded-md bg-light-surface-container-low/70 dark:bg-dark-surface-container-high/50 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Current Location</span>
+            <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="mono-sm">ASUS K31AM-J (Primary)</span>
+          </div>
+          <div class="p-gutter-sm rounded-md bg-light-surface-container-low/70 dark:bg-dark-surface-container-high/50 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Uploaded By</span>
+            <span class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="body-sm">Budi · Dec 5, 2026</span>
+          </div>
+        </div>
+      </section>
+      <!-- Right: Multi-Device Migration Modal Card (5 cols) -->
+      <section aria-label="Migrate to Device" class="lg:col-span-5 glass-elevated backdrop-blur-2xl rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[24px] text-light-primary dark:text-dark-primary" aria-hidden="true">drive_file_move</span>
+              <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Migrate to Device</h2>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-light-primary-container/75 dark:bg-dark-primary-container/50 text-light-on-primary-container dark:text-dark-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">SHA-256</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+            Transfer <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Uluwatu_Sunset_4K.mp4</span> across your home storage nodes over local Wi-Fi.
+          </p>
+          <!-- Source -> Target Node Selector -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="p-gutter-sm rounded-md bg-light-surface-container-low/75 dark:bg-dark-surface-container-high/55 border border-light-outline-variant/50 dark:border-dark-outline-variant/40 flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Source Node</span>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">ASUS K31AM-J · Primary</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="migration-target" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Destination Storage Node</label>
+              <select id="migration-target" class="w-full rounded-DEFAULT bg-light-surface-container-low/80 dark:bg-dark-surface-container-high/80 border border-light-outline-variant/70 dark:border-dark-outline-variant/60 px-gutter-sm py-2.5 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                <option value="laptop" selected>Laptop-i5 · Cold Storage (Offline · Queued)</option>
+                <option value="redmi">Redmi-Note-Ibu · Family Client (Online)</option>
+              </select>
+            </div>
+          </div>
+          <!-- Migration Mode Options -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Migration Mode</span>
+            <label class="p-gutter-sm rounded-md bg-light-primary-container/50 dark:bg-dark-primary-container/35 border border-light-primary dark:border-dark-primary flex items-center gap-gutter-sm cursor-pointer">
+              <input type="radio" name="migration-mode" value="copy" checked class="text-light-primary dark:text-dark-primary focus:ring-light-primary">
+              <div class="flex flex-col">
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Mirror Copy (Keep on both devices)</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Recommended for cold-storage backups.</span>
+              </div>
+            </label>
+            <label class="p-gutter-sm rounded-md bg-light-surface-container-low/65 dark:bg-dark-surface-container-high/45 border border-light-outline-variant/60 dark:border-dark-outline-variant/50 flex items-center gap-gutter-sm cursor-pointer">
+              <input type="radio" name="migration-mode" value="move" class="text-light-primary dark:text-dark-primary focus:ring-light-primary">
+              <div class="flex flex-col">
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Move &amp; Free Primary Space</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Deletes from ASUS K31AM-J only after SHA-256 passes.</span>
+              </div>
+            </label>
+          </div>
+          <!-- Active Progress Preview -->
+          <div class="p-gutter-sm rounded-md bg-light-surface-container-low/75 dark:bg-dark-surface-container-high/55 border border-light-outline-variant/50 dark:border-dark-outline-variant/40 flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Migrating to Laptop-i5</span>
+              <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums" data-design-text-token="mono-sm">64% · SHA-256</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div class="h-full rounded-full bg-light-primary dark:bg-dark-primary" style="width: 64%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/50 dark:border-dark-outline-variant/40">
+          <a href="../prakoso-drive-home/PrakosoDrive.html" class="px-gutter-md py-2.5 rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/60 font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Cancel</a>
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md hover:opacity-95 transition-all duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sync_alt</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Start Device Migration</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtns = document.querySelectorAll('.theme-btn');
+      function applyTheme(mode) {
+        let isDark = mode === 'dark' || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.toggle('dark', isDark);
+        themeBtns.forEach((btn) => {
+          const active = btn.dataset.themeMode === mode;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.className = active
+            ? 'theme-btn px-2.5 py-1 rounded-full font-label text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change'
+            : 'theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change';
+        });
+        try { localStorage.setItem('prakoso-theme', mode); } catch (e) {}
+      }
+      let savedTheme = 'light';
+      try { savedTheme = localStorage.getItem('prakoso-theme') || 'light'; } catch (e) {}
+      applyTheme(savedTheme);
+      themeBtns.forEach((btn) => btn.addEventListener('click', () => applyTheme(btn.dataset.themeMode)));
+    })();
+  </script>
+</body></html>

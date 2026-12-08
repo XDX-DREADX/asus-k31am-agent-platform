@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="id"><head></head><body class="bg-[#F8F9FF] dark:bg-[#0F1115] text-[#0B1C30] dark:text-[#F1F5F9] min-h-screen antialiased selection:bg-[#3B82F6]/30 selection:text-[#0B1C30] dark:selection:text-[#F1F5F9] transition-colors duration-300 relative isolate"><svg aria-hidden="true" class="inline-defs-container" style="position:absolute;width:0;height:0;overflow:hidden"></svg>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PrakosoDrive — Masuk &amp; Pratinjau Media</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#6cf8bb",
+            "secondary-fixed": "#6ffbbe",
+            "on-surface-variant": "#94A3B8",
+            "outline": "#737686",
+            "on-error": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-dim": "#cbdbf5",
+            "surface-container-high": "#dce9ff",
+            "inverse-on-surface": "#F1F5F9",
+            "inverse-primary": "#3B82F6",
+            "on-tertiary-container": "#f6edff",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#f8f9ff",
+            "inverse-surface": "#161A22",
+            "background": "#0F1115",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#003ea8",
+            "outline-variant": "#262C36",
+            "surface-container-highest": "#d3e4fe",
+            "on-surface": "#F1F5F9",
+            "tertiary": "#632ecd",
+            "surface-container-lowest": "#161A22",
+            "on-background": "#F1F5F9",
+            "primary-fixed": "#dbe1ff",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-primary-container": "#eeefff",
+            "surface-tint": "#3B82F6",
+            "surface-container": "#161A22",
+            "on-secondary-fixed-variant": "#005236",
+            "primary": "#3B82F6",
+            "on-secondary": "#ffffff",
+            "on-secondary-container": "#00714d",
+            "tertiary-fixed": "#e9ddff",
+            "primary-container": "#3B82F6",
+            "on-tertiary-fixed": "#23005c",
+            "secondary-fixed-dim": "#4edea3",
+            "secondary": "#006c49",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-low": "#0F1115",
+            "tertiary-container": "#7d4ce7",
+            "surface-variant": "#94A3B8",
+            "on-secondary-fixed": "#002113",
+            "on-primary-fixed": "#00174b",
+            "on-error-container": "#93000a",
+            "surface": "#0F1115",
+            "primary-fixed-dim": "#b4c5ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Plus Jakarta Sans"],
+            "title-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "title-lg": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<!-- Ambient Mesh Gradient Background -->
+<div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+<div class="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-[#3B82F6]/15 blur-3xl"></div>
+<div class="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-[#632ecd]/15 blur-3xl"></div>
+<div class="absolute -bottom-24 left-1/4 w-80 h-80 rounded-full bg-[#006c49]/15 blur-3xl"></div>
+</div><div aria-hidden="true" class="fixed inset-0 pointer-events-none overflow-hidden text-[#0B1C30] dark:text-[#F1F5F9] opacity-[0.035] dark:opacity-[0.025] z-0 w-full h-full select-none"><svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><defs><pattern height="240" id="prakoso-doodle-pattern" patternunits="userSpaceOnUse" width="240"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M24 38h20a6 6 0 0 0 1-11.9A8 8 0 0 0 30 22a7 7 0 0 0-6 10.6A5 5 0 0 0 24 38Z" transform="translate(10, 12) rotate(-6 34 30)"></path><path d="M112 28h10l3 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-24a2 2 0 0 1-2-2V30a2 2 0 0 1 2-2Z" transform="translate(22, 8) rotate(8 124 38)"></path><path d="M154 78l16-7-5 16-4-5-7-4Zm16-7-9 9" transform="translate(34, -20) rotate(-10 162 79)"></path><path d="M74 86l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8Z" transform="translate(-36, 18) rotate(12 74 94)"></path><path d="M28 122v8m-4-4h8m3-7l1.5 1.5m-1.5 11.5l1.5-1.5m-10.5 0l1.5 1.5m-1.5-11.5l1.5 1.5" transform="translate(78, -8) rotate(15 28 126)"></path><path d="M118 134h18a5.5 5.5 0 0 0 .8-10.9 7 7 0 0 0-13.2-2.6 5 5 0 0 0-5.6 8.5" transform="translate(56, 10) rotate(5 127 128)"></path><path d="M72 152l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6Z" transform="translate(-30, 42) rotate(-12 72 158)"></path><path d="M156 150v6m-3-3h6" transform="translate(-22, 46) rotate(20 156 153)"></path><path d="M112 28h10l3 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-24a2 2 0 0 1-2-2V30a2 2 0 0 1 2-2Z" transform="translate(68, 162) rotate(-7 124 38)"></path></g></pattern></defs><rect fill="url(#prakoso-doodle-pattern)" height="100%" width="100%"></rect></svg></div>
+<!-- Mobile PWA Container -->
+<main class="max-w-md mx-auto min-h-screen px-space-md py-space-lg flex flex-col gap-space-lg relative z-10">
+<!-- Minimal Top Utility Bar (Glassmorphic + 3-State Theme Toggle) -->
+<div class="flex items-center justify-between backdrop-blur-md bg-white/75 dark:bg-[#161A22]/75 border border-[#C3C6D7]/60 dark:border-[#262C36]/80 rounded-2xl px-3.5 py-2.5 shadow-[0_8px_24px_-6px_rgba(11,28,48,0.08)] dark:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.45)]">
+<div class="flex items-center gap-space-sm">
+<img alt="PrakosoDrive Logo" class="w-9 h-9 rounded-xl shadow-[0_4px_14px_rgba(37,99,235,0.35)]" src="https://lh3.googleusercontent.com/aida/ALJJyrCepjanlDvb2ZBk8QPhS07tIsu6igYi9lHVw3Rnp4vNtZmFos6XYB-2jZQ25n4WXWEGae0ITjXjbubSq9LN-FtRv_VNxhY_d71omx_76NZspm0Cq_rgWDma_TCnp1a68XFVR9dGW49xnWAI5LxbYUXUpUSX-GB8Go2Aav-S1DcpB4xlDHppD2eEdGH7N3zS9twzMoXyggoyAbDJ3H7niNTPmVENdrpb3uyVKiJwclE"/>
+<span class="font-title-lg text-title-lg font-bold tracking-tight text-[#0B1C30] dark:text-[#F1F5F9]">PrakosoDrive</span>
+</div>
+<button aria-label="Tema: Auto" class="h-9 px-3 rounded-full backdrop-blur-md bg-white/60 dark:bg-[#0F1115]/70 border border-[#C3C6D7]/70 dark:border-[#262C36]/80 flex items-center justify-center gap-1.5 text-[#434655] dark:text-[#94A3B8] hover:text-[#0B1C30] dark:hover:text-[#F1F5F9] hover:bg-white/90 dark:hover:bg-[#1E2430]/90 transition-all active:scale-95" id="themeToggleBtn" title="Tema: Auto (Ikuti OS)" type="button">
+<span class="material-symbols-outlined text-[18px]" id="themeIcon">brightness_auto</span>
+<span class="font-label-sm text-label-sm" id="themeLabel">Auto</span>
+</button>
+</div>
+<!-- 1. Frosted-Glass Centered Family Login Card -->
+<section aria-labelledby="login-heading" class="backdrop-blur-md bg-white/75 dark:bg-[#161A22]/75 border border-[#C3C6D7]/60 dark:border-[#262C36]/80 rounded-xl p-space-lg shadow-[0_16px_36px_-8px_rgba(11,28,48,0.12)] dark:shadow-[0_16px_36px_-8px_rgba(0,0,0,0.6)]">
+<div class="text-center mb-space-lg">
+<div class="flex justify-center mb-space-sm">
+<img alt="PrakosoDrive Logo" class="w-12 h-12 rounded-xl shadow-[0_6px_18px_rgba(37,99,235,0.35)]" src="https://lh3.googleusercontent.com/aida/ALJJyrCepjanlDvb2ZBk8QPhS07tIsu6igYi9lHVw3Rnp4vNtZmFos6XYB-2jZQ25n4WXWEGae0ITjXjbubSq9LN-FtRv_VNxhY_d71omx_76NZspm0Cq_rgWDma_TCnp1a68XFVR9dGW49xnWAI5LxbYUXUpUSX-GB8Go2Aav-S1DcpB4xlDHppD2eEdGH7N3zS9twzMoXyggoyAbDJ3H7niNTPmVENdrpb3uyVKiJwclE"/>
+</div>
+<div class="inline-flex items-center gap-space-xs px-3 py-1 rounded-full bg-[#3B82F6]/15 border border-[#3B82F6]/30 text-[#004ac6] dark:text-[#60A5FA] font-label-sm text-label-sm mb-space-sm">
+<span class="material-symbols-outlined text-[14px]">family_restroom</span>
+<span>Akses Keluarga Privat</span>
+</div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-[#0B1C30] dark:text-[#F1F5F9]" id="login-heading">Masuk ke PrakosoDrive</h1>
+<p class="font-body-sm text-body-sm text-[#434655] dark:text-[#94A3B8] mt-1">
+          Kelola foto, dokumen, dan cadangan keluarga dalam satu ruang aman.
+        </p>
+</div>
+<form class="space-y-space-md" id="loginForm">
+<!-- Username Input -->
+<div>
+<label class="block font-label-md text-label-md text-[#0B1C30] dark:text-[#F1F5F9] mb-1.5" for="username">
+            Username
+          </label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-[#434655] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">person</span>
+<input class="w-full pl-10 pr-4 py-2.5 rounded-lg backdrop-blur-md bg-white/70 dark:bg-[#0F1115]/70 border border-[#C3C6D7]/80 dark:border-[#262C36]/80 font-body-md text-body-md text-[#0B1C30] dark:text-[#F1F5F9] placeholder:text-[#737686] dark:placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:border-[#3B82F6] transition-all" id="username" name="username" placeholder="budi.santoso" required="" type="text"/>
+</div>
+</div>
+<!-- Password Input -->
+<div>
+<label class="block font-label-md text-label-md text-[#0B1C30] dark:text-[#F1F5F9] mb-1.5" for="password">
+            Password
+          </label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-[#434655] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">lock</span>
+<input class="w-full pl-10 pr-10 py-2.5 rounded-lg backdrop-blur-md bg-white/70 dark:bg-[#0F1115]/70 border border-[#C3C6D7]/80 dark:border-[#262C36]/80 font-body-md text-body-md text-[#0B1C30] dark:text-[#F1F5F9] placeholder:text-[#737686] dark:placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:border-[#3B82F6] transition-all" id="password" name="password" placeholder="••••••••" required="" type="password"/>
+<button aria-label="Tampilkan Password" class="absolute right-3 top-1/2 -translate-y-1/2 text-[#434655] dark:text-[#94A3B8] hover:text-[#0B1C30] dark:hover:text-[#F1F5F9]" id="togglePasswordBtn" type="button">
+<span class="material-symbols-outlined text-[18px]" id="passwordEyeIcon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Remember Me Checkbox -->
+<div class="flex items-center justify-between pt-0.5">
+<label class="inline-flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="w-[18px] h-[18px] rounded border-[1.5px] border-[#C3C6D7] dark:border-[#262C36] text-[#3B82F6] focus:ring-[#3B82F6] bg-white/80 dark:bg-[#0F1115]" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-[#434655] dark:text-[#94A3B8]">Remember Me</span>
+</label>
+<a class="font-label-md text-label-md text-[#004ac6] dark:text-[#3B82F6] hover:text-[#2563EB] dark:hover:text-[#60A5FA] hover:underline" href="#">
+            Lupa sandi?
+          </a>
+</div>
+<!-- Prominent Blue Sign In Button -->
+<button class="w-full py-2.5 px-4 rounded-lg backdrop-blur-md bg-[#3B82F6]/90 hover:bg-[#2563EB] border border-[#60A5FA]/40 text-white font-label-lg text-label-lg shadow-[0_4px_14px_rgba(59,130,246,0.35)] hover:shadow-[0_6px_20px_rgba(59,130,246,0.45)] transition-all active:scale-[0.98] flex items-center justify-center gap-2" type="submit">
+<span>Sign In</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</form>
+</section>
+<!-- 2. Glassmorphic Media Preview Modal (Layered Below) -->
+<section aria-labelledby="preview-heading" class="backdrop-blur-md bg-white/75 dark:bg-[#161A22]/75 border border-[#C3C6D7]/60 dark:border-[#262C36]/80 rounded-xl p-space-md shadow-[0_16px_36px_-8px_rgba(11,28,48,0.12)] dark:shadow-[0_16px_36px_-8px_rgba(0,0,0,0.6)]">
+<!-- Modal Header -->
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#632ecd]/15 dark:bg-[#632ecd]/20 border border-[#7d4ce7]/30 text-[#632ecd] dark:text-[#d0bcff]">
+<span class="material-symbols-outlined text-[18px]">photo_library</span>
+</span>
+<div>
+<h2 class="font-title-md text-title-md text-[#0B1C30] dark:text-[#F1F5F9]" id="preview-heading">
+              Pratinjau Media
+            </h2>
+<p class="font-label-sm text-label-sm text-[#434655] dark:text-[#94A3B8]">
+              Shared Family · Foto &amp; Dokumen
+            </p>
+</div>
+</div>
+<button aria-label="Tutup Pratinjau" class="w-8 h-8 rounded-full hover:bg-[#C3C6D7]/40 dark:hover:bg-[#262C36]/70 flex items-center justify-center text-[#434655] dark:text-[#94A3B8] hover:text-[#0B1C30] dark:hover:text-[#F1F5F9] transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Photo / PDF Preview Card -->
+<div class="relative rounded-xl overflow-hidden border border-[#C3C6D7]/60 dark:border-[#262C36]/80 bg-[#EFF4FF] dark:bg-[#0F1115] mb-space-md">
+<img class="w-full h-48 object-cover" data-alt="A bright, joyful Indonesian family gathering outdoors in a sunlit modern backyard garden during a weekend afternoon, captured in crisp natural daylight. Soft pastel blues, warm whites, and lush greens create a serene, organized, minimalist aesthetic that matches a clean cloud storage light-mode interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBYoRLe3P-7wVDL7qO1jA2WZQrM0oBczrRTybrrILhrUvtXDtDdcxxTLxF5D9tjMkOaviy624Takx-w68qi-ITRXQHxGbIy3bBR_wsKBX7KCnDpu8JR8IS8mWGJkP_MEmQSmPzZbUMFXUINUr757CugBLuat_FRq877SHFErYKOUwj--Mh6iLME46VFGJIeTbUwv8dmg3pdMAP-9sYW69Myq751FDA6jBnSVyiH8w"/>
+<div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full backdrop-blur-md bg-white/80 dark:bg-[#161A22]/80 border border-[#C3C6D7]/70 dark:border-[#262C36]/80 font-label-sm text-label-sm text-[#0B1C30] dark:text-[#F1F5F9] flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-[#3B82F6]">image</span>
+<span>JPG</span>
+</div>
+</div>
+<!-- File Metadata -->
+<div class="p-3 rounded-lg backdrop-blur-md bg-white/60 dark:bg-[#0F1115]/60 border border-[#C3C6D7]/60 dark:border-[#262C36]/80 mb-space-md space-y-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-title-md text-title-md text-[#0B1C30] dark:text-[#F1F5F9] truncate">
+            Liburan_Keluarga_2025.jpg
+          </span>
+<span class="font-label-md text-label-md text-[#004ac6] dark:text-[#3B82F6] shrink-0">
+            4.8 MB
+          </span>
+</div>
+<div class="flex items-center gap-1.5 font-body-sm text-body-sm text-[#434655] dark:text-[#94A3B8]">
+<span class="material-symbols-outlined text-[15px]">account_circle</span>
+<span>Uploaded by <strong class="font-medium text-[#0B1C30] dark:text-[#F1F5F9]">Budi Santoso</strong></span>
+</div>
+</div>
+<!-- 3 Action Buttons (Consistent Glassmorphism) -->
+<div class="grid grid-cols-3 gap-2">
+<button class="action-btn py-2 px-2.5 rounded-lg backdrop-blur-md bg-[#3B82F6]/90 hover:bg-[#2563EB] border border-[#60A5FA]/40 text-white font-label-md text-label-md flex items-center justify-center gap-1.5 shadow-[0_2px_10px_rgba(59,130,246,0.3)] transition-all active:scale-95" data-action="Download" type="button">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>Download</span>
+</button>
+<button class="action-btn py-2 px-2.5 rounded-lg backdrop-blur-md bg-white/65 dark:bg-[#0F1115]/65 hover:bg-white/90 dark:hover:bg-[#1E2430]/85 border border-[#C3C6D7]/70 dark:border-[#262C36]/80 text-[#0B1C30] dark:text-[#F1F5F9] font-label-md text-label-md flex items-center justify-center gap-1.5 transition-all active:scale-95" data-action="Share to Family" type="button">
+<span class="material-symbols-outlined text-[16px]">group_add</span>
+<span class="truncate">Share to Family</span>
+</button>
+<button class="action-btn py-2 px-2.5 rounded-lg backdrop-blur-md bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-600 dark:text-red-400 font-label-md text-label-md flex items-center justify-center gap-1.5 transition-all active:scale-95" data-action="Delete" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+<span>Delete</span>
+</button>
+</div>
+<!-- Subtle Toast Feedback -->
+<div class="hidden mt-3 px-3 py-2 rounded-lg backdrop-blur-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-label-md text-label-md text-center" id="actionToast"></div>
+</section>
+</main>
+<script>
+    // 3-State Theme Toggle (Auto / Light / Dark) with real-time OS prefers-color-scheme
+    const htmlEl = document.documentElement;
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+    const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const themeStates = ['auto', 'light', 'dark'];
+    let currentThemeState = 'auto';
+
+    function applyTheme(state) {
+      const isDark = state === 'dark' || (state === 'auto' && colorSchemeQuery.matches);
+      htmlEl.classList.toggle('dark', isDark);
+      htmlEl.classList.toggle('light', !isDark);
+
+      if (state === 'auto') {
+        themeIcon.textContent = 'brightness_auto';
+        themeLabel.textContent = 'Auto';
+        themeToggleBtn.setAttribute('aria-label', 'Tema: Auto');
+        themeToggleBtn.setAttribute('title', 'Tema: Auto (Ikuti OS)');
+      } else if (state === 'light') {
+        themeIcon.textContent = 'light_mode';
+        themeLabel.textContent = 'Light';
+        themeToggleBtn.setAttribute('aria-label', 'Tema: Light');
+        themeToggleBtn.setAttribute('title', 'Tema: Light');
+      } else {
+        themeIcon.textContent = 'dark_mode';
+        themeLabel.textContent = 'Dark';
+        themeToggleBtn.setAttribute('aria-label', 'Tema: Dark');
+        themeToggleBtn.setAttribute('title', 'Tema: Dark');
+      }
+    }
+
+    colorSchemeQuery.addEventListener('change', () => {
+      if (currentThemeState === 'auto') {
+        applyTheme('auto');
+      }
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      const nextIndex = (themeStates.indexOf(currentThemeState) + 1) % themeStates.length;
+      currentThemeState = themeStates[nextIndex];
+      applyTheme(currentThemeState);
+    });
+
+    applyTheme(currentThemeState);
+
+    // Password Visibility Toggle
+    const passwordInput = document.getElementById('password');
+    const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+    const passwordEyeIcon = document.getElementById('passwordEyeIcon');
+
+    togglePasswordBtn.addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      passwordEyeIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+    });
+
+    // Action Buttons & Login Feedback
+    const actionToast = document.getElementById('actionToast');
+    function showToast(message) {
+      actionToast.textContent = message;
+      actionToast.classList.remove('hidden');
+      setTimeout(() => actionToast.classList.add('hidden'), 2400);
+    }
+
+    document.querySelectorAll('.action-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        showToast(`${btn.dataset.action} — diproses untuk Liburan_Keluarga_2025.jpg`);
+      });
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      showToast('Berhasil masuk ke PrakosoDrive');
+    });
+  </script>
+</body></html>

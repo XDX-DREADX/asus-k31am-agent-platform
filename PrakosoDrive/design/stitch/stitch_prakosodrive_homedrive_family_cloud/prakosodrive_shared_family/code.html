@@ -1,0 +1,487 @@
+<!-- PrakosoDrive — Shared Family -->
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PrakosoDrive — Shared Family</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'type-folder': '#2563EB',
+        'type-photo': '#EC4899',
+        'type-video': '#8B5CF6',
+        'type-pdf': '#EF4444',
+        'type-doc': '#0284C7',
+        'type-archive': '#F59E0B',
+        'type-audio': '#10B981',
+        'type-binary': '#64748B',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBE1FF',
+        'light-on-primary-container': '#002A78',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EEF2FF',
+        'light-on-secondary-container': '#1E293B',
+        'light-success': '#117A38',
+        'light-warning': '#AE5F05',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-low': '#EEF2FF',
+        'light-surface-container': '#F0F9FF',
+        'light-surface-container-high': '#E2E8F0',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'dark-primary': '#3B82F6',
+        'dark-on-primary': '#090D16',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#EFF6FF',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-success': '#22C55E',
+        'dark-warning': '#F59E0B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#090D16',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#090D16',
+        'dark-surface-container-low': '#0F172A',
+        'dark-surface-container': '#111827',
+        'dark-surface-container-high': '#1E293B',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#6B7B91',
+        'dark-outline-variant': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'sidebar-width': '260px',
+      },
+      fontFamily: {
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .glass-backdrop {
+      background-image:
+        radial-gradient(at 10% 15%, rgba(37, 99, 235, 0.14) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(56, 189, 248, 0.16) 0px, transparent 44%),
+        radial-gradient(at 75% 85%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+        linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 50%, #F0F9FF 100%);
+    }
+    .dark .glass-backdrop {
+      background-image:
+        radial-gradient(at 12% 18%, rgba(59, 130, 246, 0.18) 0px, transparent 46%),
+        radial-gradient(at 85% 15%, rgba(14, 165, 233, 0.12) 0px, transparent 42%),
+        radial-gradient(at 72% 88%, rgba(37, 99, 235, 0.14) 0px, transparent 52%),
+        linear-gradient(135deg, #090D16 0%, #0F172A 52%, #111827 100%);
+    }
+    .glass-panel {
+      background-color: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
+    }
+    .dark .glass-panel {
+      background-color: rgba(22, 26, 34, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+    }
+    .glass-elevated {
+      background-color: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+    }
+    .dark .glass-elevated {
+      background-color: rgba(22, 26, 34, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+    }
+  </style>
+</head>
+<body class="font-body text-light-on-surface dark:text-dark-on-surface antialiased">
+  <div class="glass-backdrop min-h-[1024px] flex flex-col lg:flex-row gap-gutter-md p-gutter-md relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Frosted-Glass Sidebar -->
+    <aside class="glass-panel backdrop-blur-xl rounded-lg w-full lg:w-sidebar-width shrink-0 p-gutter-md flex flex-col justify-between gap-gutter-lg relative z-30">
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">cloud_done</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface leading-tight" data-design-text-token="headline-sm">PrakosoDrive</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">Home Hub · v2.4</span>
+            </div>
+          </div>
+        </div>
+        <div class="relative">
+          <button id="new-upload-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="upload-popover" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md hover:opacity-95 active:scale-[0.99] transition-all duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">New / Upload</span>
+          </button>
+          <div id="upload-popover" hidden role="dialog" aria-label="New upload and storage options" class="glass-elevated backdrop-blur-2xl rounded-lg p-gutter-md w-80 absolute left-0 top-full mt-gutter-sm z-50">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="target-node-select" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Target Storage Node</label>
+                <select id="target-node-select" class="w-full rounded-DEFAULT bg-light-surface-container-low/80 dark:bg-dark-surface-container-high/80 border border-light-outline-variant/70 dark:border-dark-outline-variant/60 px-gutter-sm py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  <option value="asus">ASUS K31AM-J · Primary (Online)</option>
+                  <option value="laptop">Laptop-i5 · Cold Storage (Offline)</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-DEFAULT bg-light-primary-container/60 dark:bg-dark-primary-container/40 text-light-on-primary-container dark:text-dark-on-primary-container text-left">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">upload_file</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Upload Files (Any Type)</span>
+                </button>
+                <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-DEFAULT hover:bg-light-surface-container-low/90 dark:hover:bg-dark-surface-container-high/70 text-left">
+                  <span class="material-symbols-outlined text-[20px] text-type-folder" aria-hidden="true">drive_folder_upload</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Upload Folder</span>
+                </button>
+                <button type="button" class="w-full flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-DEFAULT hover:bg-light-surface-container-low/90 dark:hover:bg-dark-surface-container-high/70 text-left">
+                  <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">create_new_folder</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">New Folder</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <nav aria-label="Primary Drive Navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../prakoso-drive-home/PrakosoDrive.html" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-background/60 dark:hover:bg-dark-surface-container-high/50 font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">hard_drive</span>
+            <span>My Drive</span>
+          </a>
+          <a href="#shared-family" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md bg-light-primary-container/75 dark:bg-dark-primary-container/45 text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg" data-design-text-token="label-lg">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">group</span>
+            <span>Shared Family</span>
+          </a>
+          <a href="../photos-memories/PhotosMemories.html" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-background/60 dark:hover:bg-dark-surface-container-high/50 font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_library</span>
+            <span>Photos &amp; Videos</span>
+          </a>
+          <a href="#recent" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-background/60 dark:hover:bg-dark-surface-container-high/50 font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+            <span>Recent</span>
+          </a>
+          <a href="#trash" class="nav-link flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-background/60 dark:hover:bg-dark-surface-container-high/50 font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+            <span>Trash</span>
+          </a>
+        </nav>
+      </div>
+      <!-- Compact Storage Nodes Section -->
+      <section aria-label="Storage Nodes" class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/50 dark:border-dark-outline-variant/40">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <h2 class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase" data-design-text-token="label-sm">Storage Nodes</h2>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2 Devices</span>
+        </div>
+        <div class="p-gutter-sm rounded-md bg-light-background/55 dark:bg-dark-surface-container-high/45 border border-light-outline-variant/50 dark:border-dark-outline-variant/40 flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-xs min-w-0">
+              <span class="w-2 h-2 rounded-full bg-light-success dark:bg-dark-success shrink-0" aria-hidden="true"></span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">ASUS K31AM-J</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-sm bg-light-primary-container/70 dark:bg-dark-primary-container/50 text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">Primary</span>
+          </div>
+          <div class="flex items-center justify-between text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="font-body text-body-sm text-light-success dark:text-dark-success" data-design-text-token="body-sm">Online</span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">42/150 GB</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-primary dark:bg-dark-primary" style="width: 28%;"></div>
+          </div>
+        </div>
+        <div class="p-gutter-sm rounded-md bg-light-background/45 dark:bg-dark-surface-container-high/35 border border-light-outline-variant/50 dark:border-dark-outline-variant/40 flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-xs min-w-0">
+              <span class="w-2 h-2 rounded-full bg-light-outline dark:bg-dark-outline shrink-0" aria-hidden="true"></span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Laptop-i5</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-sm bg-light-surface-container-high/80 dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm shrink-0" data-design-text-token="label-sm">Cold Storage</span>
+          </div>
+          <div class="flex items-center justify-between text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Offline</span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">180/500 GB</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-outline dark:bg-dark-outline" style="width: 36%;"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+    <!-- Right Column -->
+    <div class="flex-1 min-w-0 flex flex-col gap-gutter-md">
+      <!-- Top Glass Header -->
+      <header class="glass-panel backdrop-blur-xl rounded-lg px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md relative z-20">
+        <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="flex-1 min-w-[260px] max-w-2xl flex items-center h-11 px-gutter-md rounded-full bg-light-background/70 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-outline-variant/50">
+          <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant mr-gutter-sm" aria-hidden="true">search</span>
+          <input type="search" aria-label="Search any file or folder across devices" placeholder="Search any file or folder across devices..." class="w-full bg-transparent border-none focus:ring-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant p-0">
+        </form>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex items-center p-0.5 rounded-full bg-light-background/60 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/60 dark:border-dark-outline-variant/50" role="group" aria-label="View mode">
+            <button type="button" aria-pressed="true" aria-label="Grid view" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            </button>
+            <button type="button" aria-pressed="false" aria-label="List view" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_list</span>
+            </button>
+          </div>
+          <div class="flex items-center p-0.5 rounded-full bg-light-background/60 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/60 dark:border-dark-outline-variant/50" role="group" aria-label="Theme switcher">
+            <button type="button" data-theme-mode="auto" aria-pressed="false" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Auto</span></button>
+            <button type="button" data-theme-mode="light" aria-pressed="true" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"><span data-design-text-token="label-sm">Light</span></button>
+            <button type="button" data-theme-mode="dark" aria-pressed="false" class="theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Dark</span></button>
+          </div>
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-gutter-sm pl-1 pr-2.5 py-1 rounded-full bg-light-background/70 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/60 dark:border-dark-outline-variant/50">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQjaOlHtc_8PhDf8YauxvpMiZSdX31teRJ7soHhm_N96rpN4R0LeyogaY2VLs7rNnxoK3QFx_1sfRHYT5kpcRJIwnA3SMx2H9ppPwk7ioEFOBI9hvnpswSFf4AF8-imJTndy0CuaQp-OyRhobwo2IVDjkWYZOc-Jm0rREiUu-per-TOcS9Ccb-bL-o0J5oUCfricRhgYK-L_mY529c640Ocfym0L_JgPL4BSl-IFNFKQz_tew" alt="Budi Prakoso" class="w-7 h-7 rounded-full object-cover">
+              <span class="hidden sm:inline font-label text-label-md" data-design-text-token="label-md">Budi</span>
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <!-- Main Content Area: Shared Family Folders & Permissions -->
+      <main class="glass-panel backdrop-blur-xl rounded-lg p-gutter-lg flex-1 flex flex-col gap-gutter-lg relative z-10">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <a href="../prakoso-drive-home/PrakosoDrive.html" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline" data-design-text-token="label-md">PrakosoDrive</a>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Shared Family</span>
+            </nav>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Shared Family Folders &amp; Permissions</h1>
+          </div>
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md hover:opacity-95 transition-all duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Invite Family Member</span>
+          </button>
+        </div>
+        <!-- Shared Folders Row -->
+        <section aria-label="Shared Family Folders" class="flex flex-col gap-gutter-sm">
+          <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Shared Folders</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+            <!-- Shared Folder 1 (Active) -->
+            <div class="glass-panel rounded-md p-gutter-md border-2 border-light-primary dark:border-dark-primary flex flex-col justify-between gap-gutter-sm h-full">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[28px] text-type-folder shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">folder_shared</span>
+                  <div class="min-w-0">
+                    <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">Dokumen_Pajak</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">12 items · 84 MB</p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-light-primary-container/75 dark:bg-dark-primary-container/50 text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">3 Members</span>
+              </div>
+              <div class="flex items-center justify-between pt-gutter-xs">
+                <div class="flex items-center -space-x-2">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQjaOlHtc_8PhDf8YauxvpMiZSdX31teRJ7soHhm_N96rpN4R0LeyogaY2VLs7rNnxoK3QFx_1sfRHYT5kpcRJIwnA3SMx2H9ppPwk7ioEFOBI9hvnpswSFf4AF8-imJTndy0CuaQp-OyRhobwo2IVDjkWYZOc-Jm0rREiUu-per-TOcS9Ccb-bL-o0J5oUCfricRhgYK-L_mY529c640Ocfym0L_JgPL4BSl-IFNFKQz_tew" alt="Budi" class="w-7 h-7 rounded-full object-cover ring-2 ring-light-background dark:ring-dark-surface">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCIXz0w-OYuUND6FsX4kDyECeHfpxtSi2oUNQEnFYVmObxvn7zpil3oBQVuNJYezeUQdub8qao4LQJdj1lWP_puNbVQUfymEaRAW-SI0qxepajCWdOpaTOmHsYkaZ1FwNd2Zb0-3D2ql90gJ7vsxfiYX_pSw11kIkRvNXb_bdMfm4PJwXP73J7JHgYtvMMS5jevvgg_HuLdURAOWmRrM2gKaI7pSc5Nb-SWKmXL-HMeNTcQyA" alt="Siti" class="w-7 h-7 rounded-full object-cover ring-2 ring-light-background dark:ring-dark-surface">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrukSYDVAqgIGJqmy3F_cAizUPjPX-qPNrWbJxPs_04a7K6WeLoBvPEcAns6WG7EIUdlI7M0Hu40Ka4B3ScGFvoGZgz2DS4bjdkVUi22p1sBIjuuU48R4UvKchsakCvImq2r-1AGIW6r4L6pDeSNgPHf03xTmGzsS-6M-GovBCYJrABklF-eMBJz9TWP2fid5z5N0cXrBjTLeR2LXOdCEYR5geXZYC3p0IyodyKeujf1Q94qY" alt="Rafi" class="w-7 h-7 rounded-full object-cover ring-2 ring-light-background dark:ring-dark-surface">
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">ASUS K31AM-J</span>
+              </div>
+            </div>
+            <!-- Shared Folder 2 -->
+            <div class="glass-panel rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[28px] text-type-folder shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">folder_shared</span>
+                  <div class="min-w-0">
+                    <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">Liburan_Bali</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">28 items · 1.4 GB</p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-light-surface-container-high/80 dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm shrink-0" data-design-text-token="label-sm">3 Members</span>
+              </div>
+              <div class="flex items-center justify-between pt-gutter-xs">
+                <div class="flex items-center -space-x-2">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQjaOlHtc_8PhDf8YauxvpMiZSdX31teRJ7soHhm_N96rpN4R0LeyogaY2VLs7rNnxoK3QFx_1sfRHYT5kpcRJIwnA3SMx2H9ppPwk7ioEFOBI9hvnpswSFf4AF8-imJTndy0CuaQp-OyRhobwo2IVDjkWYZOc-Jm0rREiUu-per-TOcS9Ccb-bL-o0J5oUCfricRhgYK-L_mY529c640Ocfym0L_JgPL4BSl-IFNFKQz_tew" alt="Budi" class="w-7 h-7 rounded-full object-cover ring-2 ring-light-background dark:ring-dark-surface">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCIXz0w-OYuUND6FsX4kDyECeHfpxtSi2oUNQEnFYVmObxvn7zpil3oBQVuNJYezeUQdub8qao4LQJdj1lWP_puNbVQUfymEaRAW-SI0qxepajCWdOpaTOmHsYkaZ1FwNd2Zb0-3D2ql90gJ7vsxfiYX_pSw11kIkRvNXb_bdMfm4PJwXP73J7JHgYtvMMS5jevvgg_HuLdURAOWmRrM2gKaI7pSc5Nb-SWKmXL-HMeNTcQyA" alt="Siti" class="w-7 h-7 rounded-full object-cover ring-2 ring-light-background dark:ring-dark-surface">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrukSYDVAqgIGJqmy3F_cAizUPjPX-qPNrWbJxPs_04a7K6WeLoBvPEcAns6WG7EIUdlI7M0Hu40Ka4B3ScGFvoGZgz2DS4bjdkVUi22p1sBIjuuU48R4UvKchsakCvImq2r-1AGIW6r4L6pDeSNgPHf03xTmGzsS-6M-GovBCYJrABklF-eMBJz9TWP2fid5z5N0cXrBjTLeR2LXOdCEYR5geXZYC3p0IyodyKeujf1Q94qY" alt="Rafi" class="w-7 h-7 rounded-full object-cover ring-2 ring-light-background dark:ring-dark-surface">
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">ASUS K31AM-J</span>
+              </div>
+            </div>
+            <!-- Shared Folder 3 -->
+            <div class="glass-panel rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[28px] text-type-folder shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">folder_shared</span>
+                  <div class="min-w-0">
+                    <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">Tugas_Sekolah_Rafi</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">19 items · 312 MB</p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-light-surface-container-high/80 dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm shrink-0" data-design-text-token="label-sm">2 Members</span>
+              </div>
+              <div class="flex items-center justify-between pt-gutter-xs">
+                <div class="flex items-center -space-x-2">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQjaOlHtc_8PhDf8YauxvpMiZSdX31teRJ7soHhm_N96rpN4R0LeyogaY2VLs7rNnxoK3QFx_1sfRHYT5kpcRJIwnA3SMx2H9ppPwk7ioEFOBI9hvnpswSFf4AF8-imJTndy0CuaQp-OyRhobwo2IVDjkWYZOc-Jm0rREiUu-per-TOcS9Ccb-bL-o0J5oUCfricRhgYK-L_mY529c640Ocfym0L_JgPL4BSl-IFNFKQz_tew" alt="Budi" class="w-7 h-7 rounded-full object-cover ring-2 ring-light-background dark:ring-dark-surface">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrukSYDVAqgIGJqmy3F_cAizUPjPX-qPNrWbJxPs_04a7K6WeLoBvPEcAns6WG7EIUdlI7M0Hu40Ka4B3ScGFvoGZgz2DS4bjdkVUi22p1sBIjuuU48R4UvKchsakCvImq2r-1AGIW6r4L6pDeSNgPHf03xTmGzsS-6M-GovBCYJrABklF-eMBJz9TWP2fid5z5N0cXrBjTLeR2LXOdCEYR5geXZYC3p0IyodyKeujf1Q94qY" alt="Rafi" class="w-7 h-7 rounded-full object-cover ring-2 ring-light-background dark:ring-dark-surface">
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">Laptop-i5</span>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- Permissions Matrix for Selected Folder -->
+        <section aria-label="Folder Permissions" class="glass-panel rounded-md p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant/50 dark:border-dark-outline-variant/40">
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Access Permissions · Dokumen_Pajak</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Control who can upload, download, or migrate files across home devices.</p>
+            </div>
+            <span class="font-mono text-mono-sm text-light-success dark:text-dark-success" data-design-text-token="mono-sm">LAN Encrypted · Local Only</span>
+          </div>
+          <div class="flex flex-col gap-gutter-sm">
+            <!-- Member 1: Budi -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md p-gutter-sm rounded-md bg-light-surface-container-low/65 dark:bg-dark-surface-container-high/45">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQjaOlHtc_8PhDf8YauxvpMiZSdX31teRJ7soHhm_N96rpN4R0LeyogaY2VLs7rNnxoK3QFx_1sfRHYT5kpcRJIwnA3SMx2H9ppPwk7ioEFOBI9hvnpswSFf4AF8-imJTndy0CuaQp-OyRhobwo2IVDjkWYZOc-Jm0rREiUu-per-TOcS9Ccb-bL-o0J5oUCfricRhgYK-L_mY529c640Ocfym0L_JgPL4BSl-IFNFKQz_tew" alt="Budi Prakoso" class="w-10 h-10 rounded-full object-cover shrink-0">
+                <div class="min-w-0">
+                  <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Budi Prakoso</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">ASUS K31AM-J · Windows .exe</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="px-2.5 py-1 rounded-full bg-light-primary-container/75 dark:bg-dark-primary-container/50 text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md" data-design-text-token="label-md">Owner · Full Access</span>
+              </div>
+            </div>
+            <!-- Member 2: Siti -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md p-gutter-sm rounded-md bg-light-surface-container-low/65 dark:bg-dark-surface-container-high/45">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCIXz0w-OYuUND6FsX4kDyECeHfpxtSi2oUNQEnFYVmObxvn7zpil3oBQVuNJYezeUQdub8qao4LQJdj1lWP_puNbVQUfymEaRAW-SI0qxepajCWdOpaTOmHsYkaZ1FwNd2Zb0-3D2ql90gJ7vsxfiYX_pSw11kIkRvNXb_bdMfm4PJwXP73J7JHgYtvMMS5jevvgg_HuLdURAOWmRrM2gKaI7pSc5Nb-SWKmXL-HMeNTcQyA" alt="Siti Prakoso" class="w-10 h-10 rounded-full object-cover shrink-0">
+                <div class="min-w-0">
+                  <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Siti Prakoso</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Redmi-Note-Ibu · Android .apk</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <select aria-label="Role for Siti Prakoso" class="rounded-DEFAULT bg-light-background/80 dark:bg-dark-surface-container-high/80 border border-light-outline-variant/70 dark:border-dark-outline-variant/60 px-gutter-sm py-1.5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  <option value="editor" selected>Editor · Upload &amp; Migrate</option>
+                  <option value="viewer">Viewer · Read Only</option>
+                </select>
+                <button type="button" class="px-gutter-sm py-1.5 rounded-sm text-light-error dark:text-dark-error hover:bg-light-error-container/40 font-label text-label-md" data-design-text-token="label-md">Remove</button>
+              </div>
+            </div>
+            <!-- Member 3: Rafi -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md p-gutter-sm rounded-md bg-light-surface-container-low/65 dark:bg-dark-surface-container-high/45">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrukSYDVAqgIGJqmy3F_cAizUPjPX-qPNrWbJxPs_04a7K6WeLoBvPEcAns6WG7EIUdlI7M0Hu40Ka4B3ScGFvoGZgz2DS4bjdkVUi22p1sBIjuuU48R4UvKchsakCvImq2r-1AGIW6r4L6pDeSNgPHf03xTmGzsS-6M-GovBCYJrABklF-eMBJz9TWP2fid5z5N0cXrBjTLeR2LXOdCEYR5geXZYC3p0IyodyKeujf1Q94qY" alt="Rafi Prakoso" class="w-10 h-10 rounded-full object-cover shrink-0">
+                <div class="min-w-0">
+                  <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Rafi Prakoso</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Web Browser · Home Wi-Fi</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <select aria-label="Role for Rafi Prakoso" class="rounded-DEFAULT bg-light-background/80 dark:bg-dark-surface-container-high/80 border border-light-outline-variant/70 dark:border-dark-outline-variant/60 px-gutter-sm py-1.5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  <option value="editor">Editor · Upload &amp; Migrate</option>
+                  <option value="viewer" selected>Viewer · Read Only</option>
+                </select>
+                <button type="button" class="px-gutter-sm py-1.5 rounded-sm text-light-error dark:text-dark-error hover:bg-light-error-container/40 font-label text-label-md" data-design-text-token="label-md">Remove</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtns = document.querySelectorAll('.theme-btn');
+      function applyTheme(mode) {
+        let isDark = mode === 'dark' || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.toggle('dark', isDark);
+        themeBtns.forEach((btn) => {
+          const active = btn.dataset.themeMode === mode;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.className = active
+            ? 'theme-btn px-2.5 py-1 rounded-full font-label text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change'
+            : 'theme-btn px-2.5 py-1 rounded-full font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change';
+        });
+        try { localStorage.setItem('prakoso-theme', mode); } catch (e) {}
+      }
+      let savedTheme = 'light';
+      try { savedTheme = localStorage.getItem('prakoso-theme') || 'light'; } catch (e) {}
+      applyTheme(savedTheme);
+      themeBtns.forEach((btn) => btn.addEventListener('click', () => applyTheme(btn.dataset.themeMode)));
+      const newUploadBtn = document.getElementById('new-upload-btn');
+      const uploadPopover = document.getElementById('upload-popover');
+      newUploadBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isHidden = uploadPopover.hasAttribute('hidden');
+        if (isHidden) { uploadPopover.removeAttribute('hidden'); newUploadBtn.setAttribute('aria-expanded', 'true'); }
+        else { uploadPopover.setAttribute('hidden', ''); newUploadBtn.setAttribute('aria-expanded', 'false'); }
+      });
+      document.addEventListener('click', (e) => {
+        if (!uploadPopover.contains(e.target) && e.target !== newUploadBtn) {
+          uploadPopover.setAttribute('hidden', ''); newUploadBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+  </script>
+</body></html>

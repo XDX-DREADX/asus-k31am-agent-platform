@@ -161,6 +161,7 @@ def test_monorepo_python_ast_forbids_shell_true_and_os_system() -> None:
         REPO_ROOT / "scaffolder-cli",
         REPO_ROOT / "agent-orchestrator",
         REPO_ROOT / "head-control" / "backend",
+        REPO_ROOT / "PrakosoDrive" / "backend",
         REPO_ROOT / "server-provisioning",
     ]
     violations: list[str] = []
